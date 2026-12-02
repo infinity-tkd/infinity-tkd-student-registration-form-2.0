@@ -73,7 +73,7 @@ export const i18n = {
         media_p5: "You may request in writing the removal of specific online publication files of the student at any time.",
         parent_p1: "I certify that I am the parent or legal guardian of the student under 17.",
         parent_p2: "I give full permission for the student to participate in all academy training and activities.",
-        parent_p3: "I agree to serve as the primary emergency contact and take responsibility for payment and scheduling rules.",
+        parent_p3: "I confirm that the emergency contact named in this form, whether myself or another trusted adult, agrees to be contacted in an emergency. I take responsibility for payment and scheduling rules.",
         parent_p4: "I verify that all phone numbers listed in this form are active and monitored during scheduled class times.",
         parent_p5: "I agree to ensure the minor student is dropped off and picked up on time under adult supervision.",
         
@@ -173,7 +173,7 @@ export const i18n = {
         media_p5: "អ្នកអាចស្នើសុំជាលាយលក្ខណ៍អក្សរដើម្បីលុបរូបភាព ឬវីដេអូផ្សព្វផ្សាយជាក់លាក់ណាមួយរបស់សិស្សបានគ្រប់ពេល។",
         parent_p1: "ខ្ញុំបញ្ជាក់ថាខ្ញុំជាមាតាបិតា ឬអាណាព្យាបាលស្របច្បាប់របស់សិស្សដែលមានអាយុក្រោម ១៧ ឆ្នាំ។",
         parent_p2: "ខ្ញុំផ្តល់ការអនុញ្ញាតពេញលេញដល់សិស្សក្នុងការចូលរួមរាល់ការហ្វឹកហាត់ និងសកម្មភាពរបស់សាលា។",
-        parent_p3: "ខ្ញុំយល់ព្រមធ្វើជាអ្នកទំនាក់ទំនងបន្ទាន់ចម្បង និងទទួលខុសត្រូវលើការទូទាត់ និងការគោរពម៉ោងសិក្សា។",
+        parent_p3: "ខ្ញុំបញ្ជាក់ថាអ្នកទំនាក់ទំនងបន្ទាន់ដែលមានឈ្មោះក្នុងទម្រង់នេះ មិនថាជាខ្ញុំផ្ទាល់ ឬមនុស្សពេញវ័យផ្សេងដែលខ្ញុំទុកចិត្ត យល់ព្រមឱ្យទាក់ទងនៅពេលមានអាសន្ន។ ខ្ញុំទទួលខុសត្រូវលើការទូទាត់ និងការគោរពម៉ោងសិក្សា។",
         parent_p4: "ខ្ញុំបញ្ជាក់ថារាល់លេខទូរស័ព្ទដែលបានផ្តល់ជូនក្នុងទម្រង់នេះគឺសកម្ម និងអាចទាក់ទងបានក្នុងអំឡុងពេលម៉ោងសិក្សា។",
         parent_p5: "ខ្ញុំយល់ព្រមធានាថាសិស្សត្រូវបានជូនមក និងទទួលត្រឡប់ទៅវិញទាន់ពេលវេលា ក្រោមការត្រួតពិនិត្យពីមនុស្សពេញវ័យ។",
         
@@ -273,7 +273,7 @@ export const i18n = {
         media_p5: "您可以随时书面申请撤销或删除涉及该学生的特定在线宣传照片或视频。",
         parent_p1: "我证明我是 17 周岁以下学生的家长或法定监护人。",
         parent_p2: "我完全允许该学生参加学院的所有训练和活动。",
-        parent_p3: "我同意作为首要紧急联系人，并承担付款和课程安排规则的责任。",
+        parent_p3: "我确认，本表单中填写的紧急联系人（无论是我本人还是其他值得信赖的成年人）同意在紧急情况下接受联系。我承担付款和课程安排规则的责任。",
         parent_p4: "我确认在此表单中填写的所有联系电话在课程期间均处于开机且可接听状态。",
         parent_p5: "我同意在成人监管下确保未成年学生按时送达和接回分校。",
         
