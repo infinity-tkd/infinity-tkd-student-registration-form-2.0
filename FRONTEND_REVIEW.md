@@ -52,3 +52,13 @@ The 17 October follow-up also verifies worker updates without forcing an active 
 The backend is now hardened and deployed as Version 3. The 16/17 October notes above describe the earlier frontend-only scope. The current release conditions, tests and hosting status are documented in SECURITY_RELIABILITY.md and BACKEND_DEPLOYMENT.md. Browser payload fields and UI behavior are preserved; backend security scenarios run separately in the mandatory check command. Custom response headers still require deployment to a compatible host.
 
 The submission follow-up deploys Version 4 (2026-10-30.2). All students now have 18 translated emergency relationship choices plus custom text, while under-17 parent/guardian consent stays required. Successful intercepted browser submissions run through the actual backend handler in a grid-aware isolated harness. Confirmed pre-write errors no longer display the uncertain/duplicate warning. Native date, numeric and escaped-text writes passed in an isolated Google spreadsheet. Five old reservations were confirmed blank and released through operator bookkeeping repair; no registration rows were changed. CSP was not weakened for antivirus-injected styles or fonts.
+
+## 2 December touch and workflow follow-up
+
+Touch taps did nothing in the custom dropdowns on WebKit: the options cancelled `pointerdown`, and WebKit then sent no `click`. Desktop options now keep focus by cancelling `mousedown`; touch devices (`pointer: coarse`) open a full-height list instead, without raising the keyboard. Class days, class time and belt use native pickers.
+
+Also fixed: the draft recovery dialog could be closed and leave the form locked; Back left the site instead of the step; unfinished searches were stored as values; validation visited fields out of page order; Safari could lose the first Continue press; autofill opened lists without storing a value; District and Commune were locked without an explanation; the review omitted the school. The school field now follows the address that decides its list.
+
+Touch devices use 16px inputs and 44px targets, text is at least 11px outside the logo, font sizes use `rem`, landscape phones use the stacked layout, and the introduction is shorter on phones and short screens. Payload fields, values and the backend are unchanged.
+
+`npm run test:touch` covers these in Chromium and WebKit. Playwright WebKit is not iOS Safari: physical iPhone, iPad and Android testing is still needed, and the new Khmer and Chinese hints have not had native-speaker proofreading.

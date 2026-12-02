@@ -14,9 +14,11 @@ A high-fidelity, premium, and interactive student registration web application b
 
 ### 2. Smart Form Navigation & Logic
 * **5-Step Wizard Progress**: Tracks personal details, emergency info, branch selection, medical questionnaires, and agreement signatures.
-* **Searchable Dropdowns**: Upgraded custom selectors (e.g. nationality, city/province, class times, belts) with full search filtering and keyboard navigation (Arrow Up/Down, Enter, Escape).
+* **Searchable Dropdowns**: Long lists (nationality, country, address, school, relationship) search inline on desktop with keyboard navigation (Arrow Up/Down, Enter, Escape). Touch devices open a full-height list that stays above the on-screen keyboard.
+* **Native Pickers**: Short lists (gender, class days, class time, belt) use each platform's own picker.
+* **Back Navigation**: The browser or Android Back button and the iOS swipe return to the previous step.
 * **School Auto-Filter**: Smart search input that dynamically filters and autocompletes from Phnom Penh schools.
-* **Auto-Scroll to Error**: Clicking "Next Step" or "Submit" with invalid fields automatically scrolls to and focuses the first invalid element.
+* **Auto-Scroll to Error**: Clicking "Next Step" or "Submit" with invalid fields automatically scrolls to and focuses the first invalid element, in page order.
 * **Review before submission**: Review and edit registration details before accepting policies and signing.
 
 ### 3. Strict Validation & Rules
@@ -123,7 +125,7 @@ The endpoint URL is public frontend configuration, not a secret. See [SECURITY_R
 
 ## Production verification
 
-Run `npm run check` for full repository lint, isolated reliability/backend security tests and a production build. Browser verification uses `npm run test:frontend`, `npm run test:offline`, and `npm run test:serving` with Playwright and installed Chrome; every registration POST is intercepted. The offline suite covers actual service workers, tab reopening and version updates. The serving suite checks Vite's production response headers and a simulated Google redirect through the browser. Set `PLAYWRIGHT_MODULE` when using a shared Playwright installation and `FRONTEND_ARTIFACT_DIR` to select a report directory.
+Run `npm run check` for full repository lint, isolated reliability/backend security tests and a production build. Browser verification uses `npm run test:frontend`, `npm run test:offline`, and `npm run test:serving` with Playwright and installed Chrome; every registration POST is intercepted. `npm run test:touch` completes registrations by touch on phone and tablet sizes in Chromium and, when installed, WebKit; `CHROMIUM_PATH` and `WEBKIT_PATH` select browser executables. The offline suite covers actual service workers, tab reopening and version updates. The serving suite checks Vite's production response headers and a simulated Google redirect through the browser. Set `PLAYWRIGHT_MODULE` when using a shared Playwright installation and `FRONTEND_ARTIFACT_DIR` to select a report directory.
 
 The hardened backend was deployed as Version 4 on 30 October 2026 and its read-only health endpoint confirms revision `2026-10-30.2`. Server validation, literal spreadsheet writes, durable duplicate receipts, locking, request limits and generic errors are implemented. Live write tests were declined and no test registrations were created. See [SECURITY_RELIABILITY.md](SECURITY_RELIABILITY.md) for the test boundaries and operational limits.
 

@@ -138,6 +138,18 @@ async function main() {
     await option.click();
     return label;
   };
+  const pickNative = (id, prefix) =>
+    page.locator("#" + id).evaluate((el, prefix) => {
+      const option = [...el.options].find((item) =>
+        item.value.startsWith(prefix),
+      );
+      const set = Object.getOwnPropertyDescriptor(
+        HTMLSelectElement.prototype,
+        "value",
+      ).set;
+      set.call(el, option.value);
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, prefix);
   const heading = async (step) => {
     await page.waitForFunction(
       (expected) =>
@@ -189,10 +201,10 @@ async function main() {
   const training = async (olympic) => {
     await page.locator(olympic ? "#branch" : "#branch-kouk").check();
     if (!olympic) {
-      await choose("scheduleGroup", "Tuesday");
-      await choose("classTime", "6:00");
+      await pickNative("scheduleGroup", "Tuesday");
+      await pickNative("classTime", "6:00");
     }
-    await choose("belt", "White");
+    await pickNative("belt", "White");
   };
   const health = async (lang) => {
     for (const name of [
@@ -253,9 +265,9 @@ async function main() {
   await next();
   await heading(3);
   await page.locator("#branch-kouk").check();
-  await choose("scheduleGroup", "Tuesday");
-  await choose("classTime", "6:00");
-  await choose("scheduleGroup", "Saturday");
+  await pickNative("scheduleGroup", "Tuesday");
+  await pickNative("classTime", "6:00");
+  await pickNative("scheduleGroup", "Saturday");
   assert.equal(await page.locator("#classTime").inputValue(), "");
   await page.locator("#branch").check();
   await page.locator("#branch-kouk").check();

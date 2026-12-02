@@ -6,6 +6,7 @@ export default function Modal({
   closeLabel,
   onClose,
   children,
+  className = "",
   dismissible = true,
 }) {
   const dialogRef = useRef(null);
@@ -26,11 +27,22 @@ export default function Modal({
   return (
     <dialog
       ref={dialogRef}
-      className="modal"
+      className={`modal ${className}`}
       aria-labelledby="modal-title"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !dismissible) event.preventDefault();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onClose();
+      }}
+      onClose={(event) => {
+        // Browsers can close a dialog without a cancellable event, such as on a
+        // second Escape or Android Back. Never leave the form locked behind it.
+        if (event.target !== event.currentTarget || event.currentTarget.open)
+          return;
+        if (dismissible) onClose();
+        else event.currentTarget.showModal();
       }}
       onClick={(event) => {
         if (dismissible && event.target === event.currentTarget) onClose();

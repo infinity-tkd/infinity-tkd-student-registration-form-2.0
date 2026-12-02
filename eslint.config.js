@@ -27,7 +27,7 @@ export default defineConfig([
   },
   {
     // Playwright's evaluate/initialization callbacks execute inside the page.
-    files: ['scripts/verify-frontend.cjs', 'scripts/verify-offline.cjs', 'scripts/verify-serving.cjs'],
+    files: ['scripts/verify-frontend.cjs', 'scripts/verify-offline.cjs', 'scripts/verify-serving.cjs', 'scripts/verify-touch.cjs'],
     languageOptions: { globals: globals.browser },
   },
   {

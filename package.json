@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "lint:frontend": "eslint src build scripts public/theme-init.js vite.config.js",
     "test:frontend": "node scripts/verify-frontend.cjs",
+    "test:touch": "node scripts/verify-touch.cjs",
     "test:reliability": "node scripts/verify-reliability.mjs",
     "test:backend": "node scripts/verify-backend.mjs",
     "verify:deployment": "node scripts/verify-deployment.mjs",

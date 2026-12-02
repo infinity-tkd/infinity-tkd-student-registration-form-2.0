@@ -58,6 +58,7 @@ import { focusAndScroll } from "./utils/scroll";
 import { fieldLimits, normalizeField, looksLikeFormula } from "./utils/input";
 import { submitRegistration } from "./utils/api";
 import { useRegistrationDraft } from "./hooks/useRegistrationDraft";
+import { useStepHistory } from "./hooks/useStepHistory";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
 import { ageOnDate as getAge } from "./utils/dates";
@@ -325,6 +326,45 @@ const initialFormState = {
   signature: "",
 };
 
+// Follows the order on the page, so Continue visits errors from top to bottom.
+const fieldsByStep = {
+  1: [
+    "englishName",
+    "khmerName",
+    "gender",
+    "dob",
+    "nationality",
+    "phone",
+    "email",
+    "address",
+    "country",
+    "city",
+    "district",
+    "commune",
+    "school",
+    "height",
+    "weight",
+  ],
+  2: [
+    "emergencyContact",
+    "emergencyPhone",
+    "relationship",
+    "medicalNotes",
+    "allergies",
+    "migrationNotes",
+  ],
+  3: ["branch", "schedule", "belt"],
+  4: ["medicalConditions", "medications", "pastInjuries", "otherSports"],
+  5: [
+    "liabilityWaiver",
+    "privacyPolicy",
+    "mediaPrivacy",
+    "parentConsent",
+    "howHear",
+    "signature",
+  ],
+};
+
 export default function App() {
   const [lang, setLang] = useState(() =>
     readPreference("infinity-language", ["en", "km", "zh"], "en"),
@@ -362,6 +402,7 @@ export default function App() {
   const [offlineReady, setOfflineReady] = useState(false);
   const [confirmStartOver, setConfirmStartOver] = useState(false);
   const submissionLock = useRef(false);
+  const submitPressedAt = useRef(-Infinity);
   const draft = useRegistrationDraft({
     defaults: initialFormState,
     data: formData,
@@ -391,17 +432,6 @@ export default function App() {
     };
   }, [flushDraft]);
 
-  const resetRegistration = () => {
-    draft.discard();
-    setFormData(initialFormState);
-    setScheduleGroup("");
-    setClassTime("");
-    setStep(1);
-    setStepTouched(false);
-    setTouchedFields({});
-    setSubmissionUncertain(false);
-    setConfirmStartOver(false);
-  };
   const resumeRegistration = () => {
     const saved = draft.recovery;
     if (!saved) return;
@@ -434,6 +464,9 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     document.documentElement.style.colorScheme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#151615" : "#f7f7f5");
     savePreference("theme", theme);
   }, [theme]);
 
@@ -565,8 +598,13 @@ export default function App() {
   // Mark field as touched on blur
   const handleBlurField = (name, event) => {
     // Let navigation validate after the click, so a new inline error cannot move
-    // the submit button between pointer-down and pointer-up.
-    if (event?.relatedTarget?.type === "submit") return;
+    // the submit button between pointer-down and pointer-up. Safari does not
+    // focus pressed buttons, so it reports no relatedTarget.
+    if (
+      event?.relatedTarget?.type === "submit" ||
+      (event && event.timeStamp - submitPressedAt.current < 1000)
+    )
+      return;
     setTouchedFields((prev) => ({ ...prev, [name]: true }));
 
     // Friendly alerts on blur for specific key fields
@@ -860,13 +898,6 @@ export default function App() {
     return t(`belt_${opt.toLowerCase()}`);
   };
 
-  const renderBeltOption = (option) => (
-    <span className="belt-option">
-      <span className={"belt-dot belt-" + option.toLowerCase()} />
-      {t("belt_" + option.toLowerCase())}
-    </span>
-  );
-
   const getDayGroupLabel = (opt) => {
     if (opt === "Saturday - Sunday") return t("sched_sat_sun");
     if (opt === "Tuesday - Wednesday") return t("sched_tue_wed");
@@ -949,86 +980,11 @@ export default function App() {
 
   // Check if entire step is valid
   const isStepValid = (stepNum) => {
-    const fieldsByStep = {
-      1: [
-        "englishName",
-        "khmerName",
-        "school",
-        "height",
-        "weight",
-        "gender",
-        "dob",
-        "phone",
-        "email",
-        "nationality",
-        "address",
-        "country",
-        "city",
-        "district",
-        "commune",
-      ],
-      2: [
-        "emergencyContact",
-        "emergencyPhone",
-        "relationship",
-        "medicalNotes",
-        "allergies",
-        "migrationNotes",
-      ],
-      3: ["branch", "schedule", "belt"],
-      4: ["medicalConditions", "medications", "pastInjuries", "otherSports"],
-      5: [
-        "liabilityWaiver",
-        "privacyPolicy",
-        "mediaPrivacy",
-        "parentConsent",
-        "howHear",
-        "signature",
-      ],
-    };
     return fieldsByStep[stepNum].every((f) => validateField(f));
   };
 
   // Navigations
   const focusFirstError = (stepNum) => {
-    const fieldsByStep = {
-      1: [
-        "englishName",
-        "khmerName",
-        "school",
-        "height",
-        "weight",
-        "gender",
-        "dob",
-        "phone",
-        "email",
-        "nationality",
-        "address",
-        "country",
-        "city",
-        "district",
-        "commune",
-      ],
-      2: [
-        "emergencyContact",
-        "emergencyPhone",
-        "relationship",
-        "medicalNotes",
-        "allergies",
-        "migrationNotes",
-      ],
-      3: ["branch", "schedule", "belt"],
-      4: ["medicalConditions", "medications", "pastInjuries", "otherSports"],
-      5: [
-        "liabilityWaiver",
-        "privacyPolicy",
-        "mediaPrivacy",
-        "parentConsent",
-        "howHear",
-        "signature",
-      ],
-    };
-
     const firstInvalid = fieldsByStep[stepNum].find((f) => !validateField(f));
     if (firstInvalid) {
       cancelAnimationFrame(errorScrollFrame.current);
@@ -1069,7 +1025,19 @@ export default function App() {
     }
   };
 
+  // Browser Back and Forward. Returns the step that is shown afterwards.
+  const stepHistory = useStepHistory(step, (target) => {
+    if (isSubmitting || draft.recovery || target === step) return step;
+    for (let check = step; check < target; check++)
+      if (!isStepValid(check)) return step;
+    setStepDirection(target < step ? "backward" : "forward");
+    setStep(target);
+    setStepTouched(false);
+    return target;
+  });
+
   const handleBack = () => {
+    if (stepHistory.back()) return;
     setStepDirection("backward");
     setStep((prev) => prev - 1);
     setStepTouched(false);
@@ -1100,6 +1068,19 @@ export default function App() {
       setStep(targetStep);
       setStepTouched(false);
     }
+  };
+
+  const resetRegistration = () => {
+    draft.discard();
+    setFormData(initialFormState);
+    setScheduleGroup("");
+    setClassTime("");
+    setStep(1);
+    setStepTouched(false);
+    setTouchedFields({});
+    setSubmissionUncertain(false);
+    setConfirmStartOver(false);
+    stepHistory.reset();
   };
 
   // Submit Handler
@@ -1311,9 +1292,7 @@ export default function App() {
       hint,
       required = true,
       getLabel = (option) => option,
-      value = formData[id],
-      onChange = (option) => handleSelectChange(id, option),
-      error = getFieldError(id),
+      className = "",
       ...props
     } = {},
   ) => (
@@ -1322,37 +1301,47 @@ export default function App() {
       id={id}
       label={clean(label)}
       hint={hint}
-      error={error}
+      error={getFieldError(id)}
       required={required}
       optional={copy.optional}
       icon={icon}
+      className={className}
     >
       <SearchableSelect
         id={id}
-        value={value}
+        label={clean(label)}
+        value={formData[id]}
         options={options}
-        onChange={onChange}
+        onChange={(option) => handleSelectChange(id, option)}
         onBlur={(event) => handleBlurField(id, event)}
         lang={lang}
         required={required}
         maxLength={fieldLimits[id] || 240}
         getLabel={getLabel}
-        error={error}
-        describedBy={
-          [hint && id + "-hint", error && id + "-error"]
-            .filter(Boolean)
-            .join(" ") || undefined
-        }
+        error={getFieldError(id)}
+        describedBy={describedBy(id, hint)}
         {...props}
       />
     </FormField>
   );
-  const nativeSelect = (id, label, options, icon, hint) => (
+  const nativeSelect = (
+    id,
+    label,
+    options,
+    {
+      icon,
+      hint,
+      value = formData[id],
+      onChange = handleChange,
+      error = getFieldError(id),
+      disabled = false,
+    },
+  ) => (
     <FormField
       id={id}
       label={clean(label)}
       hint={hint}
-      error={getFieldError(id)}
+      error={error}
       required
       icon={icon}
     >
@@ -1360,12 +1349,17 @@ export default function App() {
         id={id}
         name={id}
         className="form-input"
-        value={formData[id]}
-        onChange={handleChange}
+        value={value}
+        onChange={onChange}
         onBlur={(event) => handleBlurField(id, event)}
         required
-        aria-invalid={!!getFieldError(id)}
-        aria-describedby={describedBy(id, hint)}
+        disabled={disabled}
+        aria-invalid={!!error}
+        aria-describedby={
+          [hint && id + "-hint", error && id + "-error"]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
       >
         <option value="" disabled>
           {copy.select}
@@ -1398,6 +1392,7 @@ export default function App() {
         getNationalityLabel(formData.nationality),
         formData.height && `${formData.height} cm`,
         formData.weight && `${formData.weight} kg`,
+        getSchoolLabel(formData.school),
       ]
         .filter(Boolean)
         .join(" · "),
@@ -1541,7 +1536,7 @@ export default function App() {
               {copy.eyebrow}
             </p>
             <h1>
-              {copy.welcome}
+              {copy.welcome}{" "}
               <br />
               <span>{copy.welcomeAccent}</span>
             </h1>
@@ -1724,7 +1719,7 @@ export default function App() {
                               ["Male", t("opt_male")],
                               ["Female", t("opt_female")],
                             ],
-                            User,
+                            { icon: User },
                           )}
                           {field("dob", t("lbl_dob"), {
                             icon: CalendarBlank,
@@ -1740,24 +1735,6 @@ export default function App() {
                             nationalityList,
                             { icon: Globe, getLabel: getNationalityLabel },
                           )}
-                          {formData.country === "Cambodia" &&
-                          formData.city === "Phnom Penh Capital"
-                            ? select(
-                                "school",
-                                t("ph_school"),
-                                phnomPenhSchoolNames,
-                                {
-                                  icon: GraduationCap,
-                                  required: false,
-                                  getLabel: getSchoolLabel,
-                                  allowCustomValue: true,
-                                  hint: copy.schoolHint,
-                                },
-                              )
-                            : field("school", t("ph_school"), {
-                                icon: GraduationCap,
-                                required: false,
-                              })}
                         </>,
                       )}
                       {section(
@@ -1810,6 +1787,9 @@ export default function App() {
                                   icon: MapPinLine,
                                   getLabel: getDistrictLabel,
                                   disabled: !formData.city,
+                                  hint: formData.city
+                                    ? undefined
+                                    : copy.provinceFirst,
                                 },
                               )}
                               {select(
@@ -1820,10 +1800,33 @@ export default function App() {
                                   icon: MapPinLine,
                                   getLabel: getCommuneLabel,
                                   disabled: !formData.district,
+                                  hint: formData.district
+                                    ? undefined
+                                    : copy.districtFirst,
                                 },
                               )}
                             </>
                           )}
+                          {formData.country === "Cambodia" &&
+                          formData.city === "Phnom Penh Capital"
+                            ? select(
+                                "school",
+                                t("ph_school"),
+                                phnomPenhSchoolNames,
+                                {
+                                  icon: GraduationCap,
+                                  required: false,
+                                  getLabel: getSchoolLabel,
+                                  allowCustomValue: true,
+                                  hint: copy.schoolHint,
+                                  className: "full-width",
+                                },
+                              )
+                            : field("school", t("ph_school"), {
+                                icon: GraduationCap,
+                                required: false,
+                                className: "full-width",
+                              })}
                         </>,
                       )}
                       <section className="form-section measurements-section">
@@ -2004,35 +2007,40 @@ export default function App() {
                           )}
                           {formData.branch === "KoukKhleang" && (
                             <>
-                              {select(
+                              {nativeSelect(
                                 "scheduleGroup",
                                 t("lbl_schedule_group"),
-                                dayGroups,
+                                dayGroups.map((group) => [
+                                  group,
+                                  getDayGroupLabel(group),
+                                ]),
                                 {
                                   icon: CalendarBlank,
                                   value: scheduleGroup,
-                                  onChange: (group) =>
-                                    updateSchedule(group, ""),
-                                  getLabel: getDayGroupLabel,
+                                  onChange: (event) =>
+                                    updateSchedule(event.target.value, ""),
                                   error:
                                     stepTouched && !scheduleGroup
                                       ? t("err_required")
                                       : null,
                                 },
                               )}
-                              {select(
+                              {nativeSelect(
                                 "classTime",
                                 t("lbl_class_time"),
-                                scheduleGroup === "Saturday - Sunday"
+                                (scheduleGroup === "Saturday - Sunday"
                                   ? weekendTimeSlots
-                                  : weekdayTimeSlots,
+                                  : weekdayTimeSlots
+                                ).map((time) => [time, getTimeSlotLabel(time)]),
                                 {
                                   icon: Clock,
                                   value: classTime,
-                                  onChange: (time) =>
-                                    updateSchedule(scheduleGroup, time),
+                                  onChange: (event) =>
+                                    updateSchedule(
+                                      scheduleGroup,
+                                      event.target.value,
+                                    ),
                                   disabled: !scheduleGroup,
-                                  getLabel: getTimeSlotLabel,
                                   error:
                                     stepTouched && !classTime
                                       ? t("err_required")
@@ -2044,11 +2052,12 @@ export default function App() {
                               )}
                             </>
                           )}
-                          {select("belt", t("opt_belt"), beltList, {
-                            icon: Belt,
-                            getLabel: getBeltLabel,
-                            renderOption: renderBeltOption,
-                          })}
+                          {nativeSelect(
+                            "belt",
+                            t("opt_belt"),
+                            beltList.map((belt) => [belt, getBeltLabel(belt)]),
+                            { icon: Belt },
+                          )}
                         </div>
                       </div>
                     </>
@@ -2206,7 +2215,7 @@ export default function App() {
                               ][index],
                             ),
                           ]),
-                          ChatCircleDots,
+                          { icon: ChatCircleDots },
                         )}
                         {field("signature", copy.signature, {
                           icon: PenNib,
@@ -2242,6 +2251,9 @@ export default function App() {
                   <button
                     type="submit"
                     className="button button-primary"
+                    onPointerDown={(event) => {
+                      submitPressedAt.current = event.timeStamp;
+                    }}
                     disabled={isSubmitting || (step === 5 && !isOnline)}
                   >
                     {isSubmitting ? (

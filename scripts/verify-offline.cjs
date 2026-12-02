@@ -188,9 +188,11 @@ async function main() {
   await page.locator("#allergies").fill("None");
   await next();
   await page.locator("#branch-kouk").check();
-  await choose("scheduleGroup", "Tuesday");
-  await choose("classTime", "6:00");
-  await choose("belt", "White");
+  await page.locator("#scheduleGroup").selectOption("Tuesday - Wednesday");
+  await page
+    .locator("#classTime")
+    .selectOption("6:00 - 8:00 PM (General)");
+  await page.locator("#belt").selectOption("White");
   await context.setOffline(true);
   await page.locator(".connection-banner").waitFor();
   await next();
