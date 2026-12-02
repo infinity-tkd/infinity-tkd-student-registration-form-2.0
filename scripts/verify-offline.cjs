@@ -16,6 +16,7 @@ const pass = (message) => {
 };
 let browser, server;
 let workerOverride;
+let movedTo;
 
 async function main() {
   server = http.createServer((req, res) => {
@@ -24,6 +25,11 @@ async function main() {
       name = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
     } catch {
       res.writeHead(400);
+      res.end();
+      return;
+    }
+    if (movedTo && name.startsWith("/registration/")) {
+      res.writeHead(301, { Location: movedTo });
       res.end();
       return;
     }
@@ -467,6 +473,26 @@ async function main() {
   assert.ok(updatedCaches[0].endsWith("production-update-check"));
   await updating.close();
   pass("A deployed worker update waits for the open form, preserves its draft, activates after tab closure, cleans old caches, and reopens offline");
+  const moving = await browser.newContext();
+  monitor(moving);
+  let movingPage = await moving.newPage();
+  await movingPage.goto(url + "registration/", { waitUntil: "networkidle" });
+  await movingPage.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 });
+  const cached = await movingPage.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]);
+    return (await cache.keys()).map((request) => request.url);
+  });
+  assert.ok(cached.some((item) => item.endsWith(".woff2")));
+  assert.ok(!cached.some((item) => /noto-sans-sc.*woff2$/.test(item)));
+  movedTo = url;
+  await movingPage.close();
+  movingPage = await moving.newPage();
+  await movingPage.goto(url + "registration/", { waitUntil: "domcontentloaded" });
+  assert.equal(movingPage.url(), url);
+  await movingPage.locator("#englishName").waitFor();
+  await moving.close();
+  movedTo = undefined;
+  pass("A moved address redirects returning visitors instead of showing the saved copy; the Chinese font is not downloaded in advance");
   assert.deepEqual(errors, []);
   pass(
     "Storage denial stays usable, subdirectory deployment works offline, and no app runtime exceptions",

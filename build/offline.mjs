@@ -12,8 +12,11 @@ export function offlinePlugin() {
       publicDirectory = config.publicDir;
     },
     generateBundle(_options, bundle) {
-      const assets = Object.keys(bundle).filter((name) =>
-        /\.(?:js|css|woff2)$/.test(name),
+      // The Chinese font is over 4 MB. It loads on demand; offline, the device's
+      // own Chinese font is used instead.
+      const assets = Object.keys(bundle).filter(
+        (name) =>
+          /\.(?:js|css|woff2)$/.test(name) && !/noto-sans-sc.*\.woff2$/.test(name),
       );
       const publicFiles = [
         "theme-init.js",
@@ -64,7 +67,8 @@ async function navigation(request) {
   const timeout = setTimeout(() => controller.abort(), 3500);
   try {
     const response = await fetch(request, { signal: controller.signal });
-    if (response.ok) return response;
+    // Pass redirects on, so a moved site never traps visitors in the saved copy.
+    if (response.ok || response.type === 'opaqueredirect') return response;
     throw new Error('Navigation unavailable');
   } catch {
     return await caches.match(new URL('index.html', SCOPE).href, { cacheName: CACHE }) || await caches.match(new URL('offline.html', SCOPE).href, { cacheName: CACHE }) || new Response('Offline', { status: 503 });

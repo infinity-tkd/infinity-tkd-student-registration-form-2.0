@@ -16,7 +16,7 @@ The registration page uses a refined, minimalist direction: warm neutral surface
 - Removed the Font Awesome CDN dependency. Icons use the existing Phosphor package. Background maps load only when their dialog opens.
 - Native smooth scrolling for anchors and step navigation, minimal scrolling to reveal validation errors, and coordinated focus without competing scrolls. Error navigation uses the visual viewport to account for mobile keyboards. Dropdown arrow navigation scrolls only the option list; closing dialogs restores focus without moving the page. No wheel/touch interception or animation loop is added.
 - Production CSP, security-header output, bounded inputs, private request options, response validation, timeouts, and duplicate-aware failure recovery. See `SECURITY_RELIABILITY.md` for hosting limits and the separate backend review.
-- A production service worker precaches the static form and fonts so previously cached registrations can reopen offline. Registration POSTs and API responses are never cached or automatically replayed.
+- A production service worker precaches the static form and its Latin and Khmer fonts (Chinese uses the device font offline) so previously cached registrations can reopen offline. Registration POSTs and API responses are never cached or automatically replayed.
 
 ## Preserved integration
 
