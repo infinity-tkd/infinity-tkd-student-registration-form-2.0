@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   User,
   Translate,
@@ -48,6 +48,7 @@ import {
   countryList,
   nationalityList,
 } from "./data/locations";
+import { countryNames, nationalityNames } from "./data/countries";
 import { phnomPenhSchoolNames, phnomPenhSchools } from "./data/schools";
 import {
   relationshipList,
@@ -61,7 +62,7 @@ import { useRegistrationDraft } from "./hooks/useRegistrationDraft";
 import { useStepHistory } from "./hooks/useStepHistory";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
-import { ageOnDate as getAge } from "./utils/dates";
+import { ageOnDate as getAge, formatDate } from "./utils/dates";
 
 const readPreference = (key, values, fallback) => {
   try {
@@ -130,135 +131,6 @@ const cambodiaProvincesZh = {
   "Kep Province": "白马省",
   "Pailin Province": "拜林省",
   "Tboung Khmum Province": "特本克蒙省",
-};
-
-const countryTranslations = {
-  en: {
-    Cambodia: "Cambodia",
-    China: "China",
-    "South Korea": "South Korea",
-    "North Korea": "North Korea",
-    Vietnam: "Vietnam",
-    Thailand: "Thailand",
-    "United States": "United States",
-    France: "France",
-    "United Kingdom": "United Kingdom",
-    Japan: "Japan",
-    Australia: "Australia",
-    Canada: "Canada",
-    Germany: "Germany",
-    Singapore: "Singapore",
-    Malaysia: "Malaysia",
-    Philippines: "Philippines",
-    Russia: "Russia",
-    India: "India",
-  },
-  km: {
-    Cambodia: "កម្ពុជា",
-    China: "ចិន",
-    "South Korea": "កូរ៉េខាងត្បូង",
-    "North Korea": "កូរ៉េខាងជើង",
-    Vietnam: "វៀតណាម",
-    Thailand: "ថៃ",
-    "United States": "សហរដ្ឋអាមេរិក",
-    France: "បារាំង",
-    "United Kingdom": "ចក្រភពអង់គ្លេស",
-    Japan: "ជប៉ុន",
-    Australia: "អូស្ត្រាលី",
-    Canada: "កាណាដា",
-    Germany: "អាល្លឺម៉ង់",
-    Singapore: "សិង្ហបុរី",
-    Malaysia: "ម៉ាឡេស៊ី",
-    Philippines: "ហ្វីលីពិន",
-    Russia: "រុស្ស៊ី",
-    India: "ឥណ្ឌា",
-  },
-  zh: {
-    Cambodia: "柬埔寨",
-    China: "中国",
-    "South Korea": "韩国",
-    "North Korea": "朝鲜",
-    Vietnam: "越南",
-    Thailand: "泰国",
-    "United States": "美国",
-    France: "法国",
-    "United Kingdom": "英国",
-    Japan: "日本",
-    Australia: "澳大利亚",
-    Canada: "加拿大",
-    Germany: "德国",
-    Singapore: "新加坡",
-    Malaysia: "马来西亚",
-    Philippines: "菲律宾",
-    Russia: "俄罗斯",
-    India: "印度",
-  },
-};
-
-const nationalityTranslations = {
-  en: {
-    Cambodian: "Cambodian",
-    Chinese: "Chinese",
-    Korean: "Korean",
-    "South Korean": "South Korean",
-    "North Korean": "North Korean",
-    Vietnamese: "Vietnamese",
-    Thai: "Thai",
-    American: "American",
-    French: "French",
-    British: "British",
-    Japanese: "Japanese",
-    Australian: "Australian",
-    Canadian: "Canadian",
-    German: "German",
-    Singaporean: "Singaporean",
-    Malaysian: "Malaysian",
-    Filipino: "Filipino",
-    Russian: "Russian",
-    Indian: "Indian",
-  },
-  km: {
-    Cambodian: "ខ្មែរ",
-    Chinese: "ចិន",
-    Korean: "កូរ៉េ",
-    "South Korean": "កូរ៉េខាងត្បូង",
-    "North Korean": "កូរ៉េខាងជើង",
-    Vietnamese: "វៀតណាម",
-    Thai: "ថៃ",
-    American: "អាមេរិកាំង",
-    French: "បារាំង",
-    British: "អង់គ្លេស",
-    Japanese: "ជប៉ុន",
-    Australian: "អូស្ត្រាលី",
-    Canadian: "កាណាដា",
-    German: "អាល្លឺម៉ង់",
-    Singaporean: "សិង្ហបុរី",
-    Malaysian: "ម៉ាឡេស៊ី",
-    Filipino: "ហ្វីលីពីន",
-    Russian: "រុស្ស៊ី",
-    Indian: "ឥណ្ឌា",
-  },
-  zh: {
-    Cambodian: "柬埔寨籍",
-    Chinese: "中国籍",
-    Korean: "韩国籍",
-    "South Korean": "韩国籍",
-    "North Korean": "朝鲜籍",
-    Vietnamese: "越南籍",
-    Thai: "泰国籍",
-    American: "美国籍",
-    French: "法国籍",
-    British: "英国籍",
-    Japanese: "日本籍",
-    Australian: "澳大利亚籍",
-    Canadian: "加拿大籍",
-    German: "德国籍",
-    Singaporean: "新加坡籍",
-    Malaysian: "马来西亚籍",
-    Filipino: "菲律宾籍",
-    Russian: "俄罗斯籍",
-    Indian: "印度籍",
-  },
 };
 
 const linksData = [
@@ -403,6 +275,7 @@ export default function App() {
   const [confirmStartOver, setConfirmStartOver] = useState(false);
   const submissionLock = useRef(false);
   const submitPressedAt = useRef(-Infinity);
+  const submitClickedAt = useRef(-Infinity);
   const draft = useRegistrationDraft({
     defaults: initialFormState,
     data: formData,
@@ -626,7 +499,7 @@ export default function App() {
         if (!/^[a-zA-Z\s'-]+$/.test(val)) {
           setToast({
             show: true,
-            message: t("err_sig_format"),
+            message: t("err_name_format"),
             type: "warning",
           });
         } else if (
@@ -862,7 +735,7 @@ export default function App() {
       if (!/^[\u1780-\u17FF\s]+$/.test(val)) return t("err_khmer_name_format");
     }
     if (name === "signature" && val) {
-      if (!/^[a-zA-Z\s'-]+$/.test(val)) return t("err_sig_format");
+      if (!/^[a-zA-Z\s'-]+$/.test(val)) return t("err_name_format");
       if (
         val.trim().replace(/\s+/g, " ").toLowerCase() !==
         formData.englishName.trim().replace(/\s+/g, " ").toLowerCase()
@@ -887,7 +760,7 @@ export default function App() {
 
   // Label translation helpers for searchable selectors
   const getNationalityLabel = (opt) => {
-    return nationalityTranslations[lang]?.[opt] || opt;
+    return nationalityNames[lang]?.[opt] || opt;
   };
 
   const getRelationshipLabel = (opt) => {
@@ -914,7 +787,10 @@ export default function App() {
         .replace("(Kid Class)", "(ថ្នាក់កុមារ)")
         .replace("(General)", "(ទូទៅ)");
     } else if (lang === "zh") {
-      label = label.replace("AM", "上午").replace("PM", "下午");
+      label = label.replace(
+        /^(.+?) (AM|PM)/,
+        (_, time, period) => (period === "AM" ? "上午 " : "下午 ") + time,
+      );
       label = label
         .replace("(Kid Class)", "(儿童班)")
         .replace("(General)", "(普通班)");
@@ -923,7 +799,7 @@ export default function App() {
   };
 
   const getCountryLabel = (opt) => {
-    return countryTranslations[lang]?.[opt] || opt;
+    return countryNames[lang]?.[opt] || opt;
   };
 
   const getCityLabel = (opt) => {
@@ -963,19 +839,36 @@ export default function App() {
     return opt;
   };
 
+  // Lists follow the alphabetical order of the language being read.
+  const collator = useMemo(
+    () => new Intl.Collator(lang === "zh" ? "zh-Hans" : lang),
+    [lang],
+  );
+  const sortByLabel = (options, getLabel) =>
+    [...options].sort((a, b) => collator.compare(getLabel(a), getLabel(b)));
+
   // Get location option arrays dynamically
-  const provinceOptions = Object.keys(cambodiaLocations).sort();
+  const provinceOptions = sortByLabel(
+    Object.keys(cambodiaLocations),
+    getCityLabel,
+  );
   const districtOptions =
     formData.city && cambodiaLocations[formData.city]?.districts
-      ? Object.keys(cambodiaLocations[formData.city].districts).sort()
+      ? sortByLabel(
+          Object.keys(cambodiaLocations[formData.city].districts),
+          getDistrictLabel,
+        )
       : [];
   const communeOptions =
     formData.city &&
     formData.district &&
     cambodiaLocations[formData.city]?.districts?.[formData.district]?.communes
-      ? cambodiaLocations[formData.city].districts[formData.district].communes
-          .map((c) => c.english)
-          .sort()
+      ? sortByLabel(
+          cambodiaLocations[formData.city].districts[
+            formData.district
+          ].communes.map((c) => c.english),
+          getCommuneLabel,
+        )
       : [];
 
   // Check if entire step is valid
@@ -1012,7 +905,7 @@ export default function App() {
   const handleNext = () => {
     if (isStepValid(step)) {
       setStepDirection("forward");
-      setStep((prev) => prev + 1);
+      setStep(Math.min(step + 1, 5));
       setStepTouched(false);
     } else {
       setStepTouched(true);
@@ -1039,7 +932,7 @@ export default function App() {
   const handleBack = () => {
     if (stepHistory.back()) return;
     setStepDirection("backward");
-    setStep((prev) => prev - 1);
+    setStep(Math.max(step - 1, 1));
     setStepTouched(false);
   };
 
@@ -1106,28 +999,6 @@ export default function App() {
       setToast({
         show: true,
         message: t("err_incomplete"),
-        type: "error",
-      });
-      return;
-    }
-
-    if (
-      !formData.liabilityWaiver ||
-      !formData.privacyPolicy ||
-      !formData.mediaPrivacy
-    ) {
-      setToast({
-        show: true,
-        message: t("err_agree"),
-        type: "error",
-      });
-      return;
-    }
-
-    if (isUnder17 && !formData.parentConsent) {
-      setToast({
-        show: true,
-        message: t("err_parent_consent"),
         type: "error",
       });
       return;
@@ -1387,7 +1258,7 @@ export default function App() {
       formData.englishName,
       [
         formData.khmerName,
-        formData.dob,
+        formatDate(formData.dob, lang),
         t(formData.gender === "Male" ? "opt_male" : "opt_female"),
         getNationalityLabel(formData.nationality),
         formData.height && `${formData.height} cm`,
@@ -1490,7 +1361,10 @@ export default function App() {
               <select
                 id="langSwitcher"
                 value={lang}
-                onChange={(event) => setLang(event.target.value)}
+                onChange={(event) => {
+                  setLang(event.target.value);
+                  setToast((previous) => ({ ...previous, show: false }));
+                }}
               >
                 <option value="en" lang="en">
                   English
@@ -1661,6 +1535,9 @@ export default function App() {
             </div>
             <form
               noValidate
+              onChange={() => {
+                submitClickedAt.current = -Infinity;
+              }}
               onSubmit={(event) => {
                 if (step < 5) {
                   event.preventDefault();
@@ -1701,7 +1578,7 @@ export default function App() {
                             icon: User,
                             hint: copy.englishHint,
                             autoComplete: "name",
-                            placeholder: "e.g. Sok Dara",
+                            placeholder: "Sok Dara",
                             lang: "en",
                             spellCheck: false,
                           })}
@@ -1709,7 +1586,7 @@ export default function App() {
                             icon: Translate,
                             hint: copy.khmerHint,
                             required: false,
-                            placeholder: "ឧ. សុខ ដារ៉ា",
+                            placeholder: "សុខ ដារ៉ា",
                             lang: "km",
                           })}
                           {nativeSelect(
@@ -1732,7 +1609,7 @@ export default function App() {
                           {select(
                             "nationality",
                             t("opt_select_nation"),
-                            nationalityList,
+                            sortByLabel(nationalityList, getNationalityLabel),
                             { icon: Globe, getLabel: getNationalityLabel },
                           )}
                         </>,
@@ -1767,10 +1644,12 @@ export default function App() {
                             autoComplete: "street-address",
                             className: "full-width",
                           })}
-                          {select("country", copy.country, countryList, {
-                            icon: Globe,
-                            getLabel: getCountryLabel,
-                          })}
+                          {select(
+                            "country",
+                            copy.country,
+                            sortByLabel(countryList, getCountryLabel),
+                            { icon: Globe, getLabel: getCountryLabel },
+                          )}
                           {formData.country === "Cambodia" && (
                             <>
                               {select(
@@ -2254,6 +2133,15 @@ export default function App() {
                     onPointerDown={(event) => {
                       submitPressedAt.current = event.timeStamp;
                     }}
+                    onClick={(event) => {
+                      // The second half of a double-click must not press the
+                      // next step's button, which can be Submit.
+                      const sincePrevious =
+                        event.timeStamp - submitClickedAt.current;
+                      submitClickedAt.current = event.timeStamp;
+                      if (event.detail > 1 && sincePrevious < 600)
+                        event.preventDefault();
+                    }}
                     disabled={isSubmitting || (step === 5 && !isOnline)}
                   >
                     {isSubmitting ? (
@@ -2494,10 +2382,7 @@ export default function App() {
         >
           <p className="modal-description">{reliability.recoveryText}</p>
           <p className="draft-recovery-time">
-            {new Intl.DateTimeFormat(
-              lang === "km" ? "km-KH" : lang === "zh" ? "zh-CN" : "en-GB",
-              { dateStyle: "medium", timeStyle: "short" },
-            ).format(draft.recovery.savedAt)}
+            {formatDate(draft.recovery.savedAt, lang, { time: true })}
           </p>
           <p className="draft-recovery-privacy">{reliability.privacy}</p>
           {draft.recovery.submissionUncertain && (

@@ -61,4 +61,6 @@ Also fixed: the draft recovery dialog could be closed and leave the form locked;
 
 Touch devices use 16px inputs and 44px targets, text is at least 11px outside the logo, font sizes use `rem`, landscape phones use the stacked layout, and the introduction is shorter on phones and short screens. Payload fields, values and the backend are unchanged.
 
+A pre-production audit the same day added Khmer and Chinese names for all 250 countries and 240 nationalities (Unicode CLDR, in `src/data/countries.js`), lists sorted in the language being read, localized review and recovery dates, and Chinese class times with the period first. Repeated presses can no longer leave steps 1–5, leave the site through Back, or turn a double-click on Continue into a submission. Messages close when the language changes. The HTML shows the logo while the application loads and a three-language note without JavaScript. Dead translation keys, template files and the unused Tailwind config were removed. District and commune names have no Chinese source and stay in English for Chinese readers.
+
 `npm run test:touch` covers these in Chromium and WebKit. Playwright WebKit is not iOS Safari: physical iPhone, iPad and Android testing is still needed, and the new Khmer and Chinese hints have not had native-speaker proofreading.

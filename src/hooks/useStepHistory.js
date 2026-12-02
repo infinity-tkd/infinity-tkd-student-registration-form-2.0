@@ -6,6 +6,7 @@ export function useStepHistory(step, navigate) {
   const depth = useRef(0);
   const shown = useRef(step);
   const resetting = useRef(false);
+  const goingBackAt = useRef(-Infinity);
   const onNavigate = useRef(navigate);
   useLayoutEffect(() => {
     onNavigate.current = navigate;
@@ -31,6 +32,7 @@ export function useStepHistory(step, navigate) {
     depth.current = Number.isInteger(saved) ? saved : 0;
     write("replaceState");
     const onPopState = ({ state }) => {
+      goingBackAt.current = -Infinity;
       if (resetting.current) {
         // This can arrive before React has rendered step 1.
         resetting.current = false;
@@ -62,8 +64,11 @@ export function useStepHistory(step, navigate) {
 
   // Reuses the entry the visitor came from, so Back does not grow the history.
   const back = useCallback(() => {
+    // Repeated presses before the browser answers would leave the form.
+    if (performance.now() - goingBackAt.current < 500) return true;
     if (window.history.state?.registrationPrevious !== shown.current - 1)
       return false;
+    goingBackAt.current = performance.now();
     window.history.back();
     return true;
   }, []);

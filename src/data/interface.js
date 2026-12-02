@@ -90,7 +90,6 @@ export const interfaceCopy = {
     family: "Infinity TKD Family",
     familyHint: "Our community group",
     branchGroup: "Your branch group",
-    join: "Join group",
     support: "We’re here to help",
     supportText:
       "Your entries are still here. Try again, or contact our team for assistance.",
@@ -195,7 +194,6 @@ export const interfaceCopy = {
     family: "គ្រួសារ Infinity TKD",
     familyHint: "ក្រុមសហគមន៍របស់យើង",
     branchGroup: "ក្រុមសាខារបស់អ្នក",
-    join: "ចូលរួមក្រុម",
     support: "យើងនៅទីនេះដើម្បីជួយ",
     supportText: "ព័ត៌មានរបស់អ្នកនៅដដែល។ សូមព្យាយាមម្ដងទៀត ឬទាក់ទងក្រុមការងារ។",
     processing: "កំពុងបញ្ជូន…",
@@ -290,7 +288,6 @@ export const interfaceCopy = {
     family: "Infinity TKD大家庭",
     familyHint: "我们的社区群组",
     branchGroup: "你的分校群组",
-    join: "加入群组",
     support: "我们随时为你提供帮助",
     supportText: "你填写的信息仍然保留。请重试，或联系团队寻求帮助。",
     processing: "正在提交…",

@@ -42,6 +42,7 @@ The host must apply CSP including `frame-ancestors 'none'`, HSTS, `X-Frame-Optio
 - Drafts contain personal/medical information, are unencrypted in the same browser, and expire after seven days without an update. Successful registration or Start over removes them. The UI explains shared-device access and storage failures.
 - Immediate page-hide/visibility flush supplements debounced saving. Blocked, cleared or full browser storage cannot be recovered by the app.
 - The service worker caches only listed local static GET assets. It never caches or replays registrations or external API responses. Updates wait for existing tabs to close. Redirects pass through, so visitors follow a changed address.
+- GitHub Pages cannot send `frame-ancestors`, so `theme-init.js` hides the form when another site frames it. Hosts that apply `_headers` also block framing.
 - Offline reopening requires an earlier successful cache. Maps and registration sending still require connectivity. The error boundary provides a reload/recovery path.
 - Moving to a new host changes the browser origin. Existing drafts stay at the old origin; users should complete or clear them before switching. No automatic export/transmission of drafts is performed.
 

@@ -176,6 +176,31 @@ select {
 .app-shell {
   min-height: 100vh;
 }
+/* Shown from the HTML until the application starts. */
+.app-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  animation: app-loading 1.4s ease-in-out infinite alternate;
+}
+.app-noscript {
+  position: fixed;
+  inset: auto 20px 32px;
+  font-size: 0.875rem;
+  line-height: 1.9;
+  text-align: center;
+}
+.app-noscript span {
+  display: block;
+}
+@keyframes app-loading {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
 .connection-banner { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; margin-top: 22px; background: var(--warning-soft); color: var(--warning); border-radius: 10px; font-size: 0.8125rem; line-height: 1.8; }
 .connection-banner svg { margin-top: 2px; }
 .draft-controls { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); font-size: 0.6875rem; line-height: 1.8; color: var(--muted); }
@@ -511,7 +536,7 @@ select {
 .step-copy > span {
   font-size: 0.6875rem;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 .current .step-node {
   background: var(--accent);

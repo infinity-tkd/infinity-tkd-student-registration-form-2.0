@@ -22,7 +22,7 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
-    files: ['build/**/*.mjs', 'scripts/**/*.{cjs,mjs}', 'scratch/**/*.js', '*.config.js', 'fetch_locations.js'],
+    files: ['build/**/*.mjs', 'scripts/**/*.{cjs,mjs}', '*.config.js', 'fetch_locations.js'],
     languageOptions: { globals: globals.node },
   },
   {

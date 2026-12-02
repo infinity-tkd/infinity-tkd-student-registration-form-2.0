@@ -17,8 +17,6 @@ export const reliabilityCopy = {
       "Your draft includes personal and health information. It stays in this browser for up to 7 days and is deleted after successful registration or when you start over. Anyone using this browser may be able to access it.",
     offline:
       "You’re offline. You can keep filling in the form; submit when you’re connected again.",
-    online:
-      "You’re back online. Review your details when you’re ready to submit.",
     offlineReady: "Available offline",
     saving: "Saving your draft…",
     uncertain:
@@ -58,7 +56,6 @@ export const reliabilityCopy = {
       "សេចក្តីព្រាងមានព័ត៌មានផ្ទាល់ខ្លួន និងសុខភាព។ វារក្សាទុកក្នុងកម្មវិធីរុករកនេះរហូតដល់ ៧ ថ្ងៃ ហើយត្រូវលុបបន្ទាប់ពីចុះឈ្មោះជោគជ័យ ឬចាប់ផ្តើមថ្មី។ អ្នកផ្សេងដែលប្រើកម្មវិធីរុករកនេះអាចមើលព័ត៌មានបាន។",
     offline:
       "អ្នកគ្មានអ៊ីនធឺណិតទេ។ អ្នកអាចបន្តបំពេញទម្រង់ ហើយបញ្ជូននៅពេលភ្ជាប់ឡើងវិញ។",
-    online: "បានភ្ជាប់អ៊ីនធឺណិតឡើងវិញ។ សូមពិនិត្យព័ត៌មានមុនពេលបញ្ជូន។",
     offlineReady: "អាចប្រើដោយគ្មានអ៊ីនធឺណិត",
     saving: "កំពុងរក្សាទុកសេចក្តីព្រាង…",
     uncertain:
@@ -95,7 +92,6 @@ export const reliabilityCopy = {
     privacy:
       "草稿包含个人及健康信息，最多在此浏览器中保留7天。注册成功或选择重新开始后将删除。使用此浏览器的其他人可能访问这些信息。",
     offline: "当前没有网络连接。你可以继续填写，重新联网后再提交。",
-    online: "网络已恢复。准备提交时，请先核对信息。",
     offlineReady: "可离线使用",
     saving: "正在保存草稿…",
     uncertain:

@@ -9,7 +9,7 @@ import {
 } from "../src/utils/drafts.js";
 import { normalizeField, looksLikeFormula } from "../src/utils/input.js";
 import { securityHeaders, securityPolicy } from "../build/security.mjs";
-import { ageOnDate } from "../src/utils/dates.js";
+import { ageOnDate, formatDate } from "../src/utils/dates.js";
 import { reliabilityCopy } from "../src/data/reliability.js";
 import { readFileSync } from "node:fs";
 import { relationshipList, relationshipTranslations } from "../src/data/relationships.js";
@@ -27,6 +27,10 @@ for (const language of ["km", "zh"])
     Object.keys(reliabilityCopy[language]).sort(),
     Object.keys(reliabilityCopy.en).sort(),
   );
+assert.equal(formatDate("2015-01-05", "en"), "5 January 2015");
+assert.equal(formatDate("2015-01-05", "km"), "5 មករា 2015");
+assert.equal(formatDate("2015-01-05", "zh"), "2015年1月5日");
+assert.equal(formatDate("2015-02-31", "km"), "2015-02-31");
 console.log("PASS calendar dates, exact age boundaries, and trilingual recovery copy");
 assert.ok(relationshipList.length >= 18);
 for (const language of ["en", "km", "zh"])

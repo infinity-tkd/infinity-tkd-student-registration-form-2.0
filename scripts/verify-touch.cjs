@@ -293,6 +293,73 @@ async function workflow(browser, engine) {
   );
 }
 
+async function resilience(browser, engine) {
+  const { countryList, nationalityList } = await import("../src/data/locations.js");
+  const { countryNames, nationalityNames } = await import("../src/data/countries.js");
+  for (const [lang, script] of [["km", /[\u1780-\u17ff]/], ["zh", /[\u4e00-\u9fff]/]]) {
+    for (const name of countryList) assert.match(countryNames[lang][name] || "", script, lang + " " + name);
+    for (const name of nationalityList) assert.match(nationalityNames[lang][name] || "", script, lang + " " + name);
+  }
+  const complete = draftAt(4);
+  Object.assign(complete.data, {
+    relationship: "Father",
+    branch: "Olympic",
+    belt: "White",
+    medicalConditions: "None",
+    medications: "None",
+    pastInjuries: "None",
+    otherSports: "None",
+    howHear: "Google",
+    signature: "Sok Dara",
+    liabilityWaiver: true,
+    privacyPolicy: true,
+    mediaPrivacy: true,
+  });
+  let { context, page } = await open(browser, { width: 1280, height: 800 }, false, complete);
+  await page.locator('[data-action="continue-draft"]').click();
+  await page.locator('.form-navigation button[type="submit"]').dblclick();
+  await page.waitForFunction(() => document.querySelector(".step-counter").textContent.startsWith("05"));
+  await page.waitForTimeout(300);
+  assert.equal(page.posts.length, 0, "a double-click on Continue must not submit");
+  assert.equal((await page.locator(".step-counter").textContent()).slice(0, 2), "05");
+  await page.evaluate(() => {
+    for (let index = 0; index < 10; index++)
+      document.querySelector(".form-navigation .button-secondary").click();
+  });
+  await page.waitForTimeout(400);
+  assert.match(await page.locator(".step-counter").textContent(), /^0[1-5]/);
+  await context.close();
+
+  ({ context, page } = await open(browser, { width: 1280, height: 800 }, false, complete));
+  await page.locator('[data-action="continue-draft"]').click();
+  await page.locator('.form-navigation button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector(".step-counter").textContent.startsWith("05"));
+  await page.evaluate(() => {
+    for (let index = 0; index < 10; index++)
+      document.querySelector('.form-navigation button[type="submit"]').click();
+  });
+  await page.locator("dialog .result-symbol.success").waitFor();
+  assert.equal(page.posts.length, 1, "rapid Submit presses must send once");
+  await context.close();
+
+  ({ context, page } = await open(browser, { width: 1280, height: 800 }, false));
+  await page.locator('.form-navigation button[type="submit"]').click();
+  await page.locator(".toast").waitFor();
+  await page.locator("#langSwitcher").selectOption("km");
+  assert.equal(await page.locator(".toast").count(), 0, "no message may keep the previous language");
+  await page.locator("#nationality").click();
+  assert.doesNotMatch(await page.locator("#nationality-listbox").innerText(), /[A-Za-z]/);
+  await page.keyboard.press("Escape");
+  await page.route("http://framing.test/", (route) =>
+    route.fulfill({ contentType: "text/html", body: '<iframe src="http://infinity.test/"></iframe>' }),
+  );
+  await page.goto("http://framing.test/");
+  await page.waitForTimeout(800);
+  assert.equal(await page.frames()[1].locator("#englishName").isVisible(), false, "the form must stay hidden in other sites");
+  await context.close();
+  pass(`${engine}: repeated presses, language switching, full country coverage and framing protection`);
+}
+
 async function main() {
   const engines = [
     ["Chromium", chromium, process.env.CHROMIUM_PATH, { channel: "chrome" }],
@@ -313,6 +380,7 @@ async function main() {
       for (const name of Object.keys(devices))
         await registerByTouch(browser, name, engine);
       await workflow(browser, engine);
+      await resilience(browser, engine);
     } finally {
       await browser.close();
     }
