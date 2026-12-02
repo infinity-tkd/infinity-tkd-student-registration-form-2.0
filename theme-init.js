@@ -1,3 +1,5 @@
+// GitHub Pages cannot send frame-ancestors, so hide the form inside other sites.
+if (window.top !== window.self) document.documentElement.hidden = true;
 try {
   const theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   document.documentElement.classList.toggle("dark", theme === "dark");
