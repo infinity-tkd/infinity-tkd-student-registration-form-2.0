@@ -14,7 +14,7 @@ import { reliabilityCopy } from "../src/data/reliability.js";
 import { readFileSync } from "node:fs";
 import { relationshipList, relationshipTranslations } from "../src/data/relationships.js";
 
-const today = new Date(2026, 9, 16);
+const today = "2026-10-16";
 assert.equal(ageOnDate("2020-10-16", today), 6);
 assert.equal(ageOnDate("2020-10-17", today), 5);
 assert.equal(ageOnDate("1926-10-16", today), 100);

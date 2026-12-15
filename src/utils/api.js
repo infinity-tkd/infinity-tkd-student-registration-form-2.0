@@ -18,6 +18,29 @@ export function registrationEndpoint(value) {
   }
 }
 
+// What the family sees after a failed attempt: the reliabilityCopy key and
+// whether the retry guard stays on. Once any attempt may have been saved, only
+// a confirmed success clears the guard. A later certain answer such as "busy"
+// is about the retry alone; the earlier attempt may still have reached the school.
+export function failureOutcome(error, previouslyUncertain = false) {
+  if (previouslyUncertain || error?.uncertain === true)
+    return { uncertain: true, message: "uncertain" };
+  const serverCode = error?.serverCode;
+  const message =
+    error?.code === "configuration"
+      ? "configuration"
+      : error?.code === "offline"
+        ? "offlineSubmit"
+        : ["invalid_fields", "consent_required", "invalid_request"].includes(serverCode)
+          ? "reviewSubmission"
+          : ["rate_limited", "busy"].includes(serverCode)
+            ? "busy"
+            : serverCode
+              ? "configuration"
+              : "rejected";
+  return { uncertain: false, message };
+}
+
 export async function submitRegistration(
   endpoint,
   payload,

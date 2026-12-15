@@ -56,13 +56,20 @@ import {
 } from "./data/relationships";
 import { i18n } from "./data/translations";
 import { focusAndScroll } from "./utils/scroll";
-import { fieldLimits, normalizeField, looksLikeFormula } from "./utils/input";
-import { submitRegistration } from "./utils/api";
+import {
+  fieldLimits,
+  normalizeField,
+  looksLikeFormula,
+  filterFieldInput,
+  englishNameError,
+} from "./utils/input";
+import { failureOutcome, submitRegistration } from "./utils/api";
+import { timeSlotLabel } from "./utils/schedule";
 import { useRegistrationDraft } from "./hooks/useRegistrationDraft";
 import { useStepHistory } from "./hooks/useStepHistory";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
-import { ageOnDate as getAge, formatDate } from "./utils/dates";
+import { ageOnDate as getAge, dobLimits, formatDate } from "./utils/dates";
 
 const readPreference = (key, values, fallback) => {
   try {
@@ -362,7 +369,8 @@ export default function App() {
 
   useEffect(() => () => cancelAnimationFrame(errorScrollFrame.current), []);
 
-  // Toast auto-dismiss
+  // Toast auto-dismiss. Every setToast call makes a new object, so each new
+  // message gets its own full 4 seconds even if a toast is already showing.
   useEffect(() => {
     if (toast.show) {
       const timer = setTimeout(() => {
@@ -370,41 +378,15 @@ export default function App() {
       }, 4000);
       return () => clearTimeout(timer);
     }
-  }, [toast.show]);
+  }, [toast]);
 
   // Language helper
   const t = (key) => {
     return i18n[lang]?.[key] || i18n["en"]?.[key] || key;
   };
 
-  const getMaxDobDate = () => {
-    const today = new Date();
-    const maxDate = new Date(
-      today.getFullYear() - 6,
-      today.getMonth(),
-      today.getDate(),
-    );
-    return [
-      maxDate.getFullYear(),
-      String(maxDate.getMonth() + 1).padStart(2, "0"),
-      String(maxDate.getDate()).padStart(2, "0"),
-    ].join("-");
-  };
-
-  const getMinDobDate = () => {
-    const today = new Date();
-    const minDate = new Date(
-      today.getFullYear() - 101,
-      today.getMonth(),
-      today.getDate() + 1,
-    );
-    return [
-      minDate.getFullYear(),
-      String(minDate.getMonth() + 1).padStart(2, "0"),
-      String(minDate.getDate()).padStart(2, "0"),
-    ].join("-");
-  };
-
+  // Ages and the date-picker range follow the Phnom Penh calendar day.
+  const dobRange = dobLimits();
   const age = getAge(formData.dob);
   const isUnder17 = formData.dob ? age < 17 : false;
 
@@ -424,32 +406,9 @@ export default function App() {
     if (!Object.hasOwn(initialFormState, name)) return;
     let val = type === "checkbox" ? checked : value;
 
-    if (typeof val === "string") {
-      // Normalize input; React text rendering and CSP provide output protections.
-      val = normalizeField(
-        name,
-        name === "phone" || name === "emergencyPhone"
-          ? val.replace(/\D/g, "")
-          : val,
-      );
-
-      // Strict character filters on typing
-      if (name === "phone" || name === "emergencyPhone") {
-        val = val.replace(/\D/g, "");
-      } else if (name === "height" || name === "weight") {
-        val = val.replace(/[^0-9.]/g, "");
-        const parts = val.split(".");
-        if (parts.length > 2) {
-          val = parts[0] + "." + parts.slice(1).join("");
-        }
-      } else if (name === "englishName" || name === "signature") {
-        val = val.replace(/[^a-zA-Z\s'-]/g, "");
-      } else if (name === "khmerName") {
-        val = val.replace(/[^\u1780-\u17FF\s]/g, "");
-      } else if (name === "emergencyContact" || name === "relationship") {
-        val = val.replace(/[^a-zA-Z\u1780-\u17FF\u4E00-\u9FFF\s'-]/g, "");
-      }
-    }
+    // Normalize and filter input on typing; React text rendering and CSP
+    // provide output protections.
+    if (typeof val === "string") val = filterFieldInput(name, val);
 
     if (name === "branch") {
       setScheduleGroup("");
@@ -496,10 +455,11 @@ export default function App() {
     } else if (name === "signature") {
       const val = formData.signature;
       if (val) {
-        if (!/^[a-zA-Z\s'-]+$/.test(val)) {
+        const problem = englishNameError(val);
+        if (problem) {
           setToast({
             show: true,
-            message: t("err_name_format"),
+            message: t(problem),
             type: "warning",
           });
         } else if (
@@ -597,7 +557,7 @@ export default function App() {
 
     // Name Checks
     if (name === "englishName") {
-      return !!(val && /^[a-zA-Z\s'-]+$/.test(val));
+      return !!val && !englishNameError(val);
     }
     if (name === "khmerName") {
       return !val || /^[\u1780-\u17FF\s]+$/.test(val);
@@ -607,7 +567,7 @@ export default function App() {
     if (name === "signature") {
       return !!(
         val &&
-        /^[a-zA-Z\s'-]+$/.test(val) &&
+        !englishNameError(val) &&
         val.trim().replace(/\s+/g, " ").toLowerCase() ===
           formData.englishName.trim().replace(/\s+/g, " ").toLowerCase()
       );
@@ -729,13 +689,15 @@ export default function App() {
       if (!validateField("dob")) return t("err_dob_range");
     }
     if (name === "englishName" && val) {
-      if (!/^[a-zA-Z\s'-]+$/.test(val)) return t("err_name_format");
+      const problem = englishNameError(val);
+      if (problem) return t(problem);
     }
     if (name === "khmerName" && val) {
       if (!/^[\u1780-\u17FF\s]+$/.test(val)) return t("err_khmer_name_format");
     }
     if (name === "signature" && val) {
-      if (!/^[a-zA-Z\s'-]+$/.test(val)) return t("err_name_format");
+      const problem = englishNameError(val);
+      if (problem) return t(problem);
       if (
         val.trim().replace(/\s+/g, " ").toLowerCase() !==
         formData.englishName.trim().replace(/\s+/g, " ").toLowerCase()
@@ -778,25 +740,7 @@ export default function App() {
     return opt;
   };
 
-  const getTimeSlotLabel = (slot) => {
-    if (!slot) return "";
-    let label = slot;
-    if (lang === "km") {
-      label = label.replace("AM", "ព្រឹក").replace("PM", "ល្ងាច");
-      label = label
-        .replace("(Kid Class)", "(ថ្នាក់កុមារ)")
-        .replace("(General)", "(ទូទៅ)");
-    } else if (lang === "zh") {
-      label = label.replace(
-        /^(.+?) (AM|PM)/,
-        (_, time, period) => (period === "AM" ? "上午 " : "下午 ") + time,
-      );
-      label = label
-        .replace("(Kid Class)", "(儿童班)")
-        .replace("(General)", "(普通班)");
-    }
-    return label;
-  };
+  const getTimeSlotLabel = (slot) => timeSlotLabel(slot, lang);
 
   const getCountryLabel = (opt) => {
     return countryNames[lang]?.[opt] || opt;
@@ -1004,7 +948,10 @@ export default function App() {
       return;
     }
 
-    if (submissionUncertain && !retryConfirmed) {
+    // An earlier attempt may already have been saved; that stays true until a
+    // later attempt succeeds, whatever the next failure says.
+    const previouslyUncertain = submissionUncertain;
+    if (previouslyUncertain && !retryConfirmed) {
       setShowModal({
         show: true,
         type: "uncertain",
@@ -1053,7 +1000,7 @@ export default function App() {
         throw new Error("Submission failed");
       }
     } catch (error) {
-      const uncertain = error.uncertain === true;
+      const { uncertain, message } = failureOutcome(error, previouslyUncertain);
       // Diagnostic codes only: never log names, contact details or health data.
       console.warn("Registration request failed", {
         code: error.serverCode || error.code || "unknown",
@@ -1064,19 +1011,7 @@ export default function App() {
       setShowModal({
         show: true,
         title: reliability.errorTitle,
-        message: uncertain
-          ? reliability.uncertain
-          : error.code === "configuration"
-            ? reliability.configuration
-            : error.code === "offline"
-              ? reliability.offlineSubmit
-              : ["invalid_fields", "consent_required", "invalid_request"].includes(error.serverCode)
-                ? reliability.reviewSubmission
-                : ["rate_limited", "busy"].includes(error.serverCode)
-                  ? reliability.busy
-                  : error.serverCode
-                    ? reliability.configuration
-                    : reliability.rejected,
+        message: reliability[message],
         type: uncertain ? "uncertain" : "error",
       });
     } finally {
@@ -1601,8 +1536,8 @@ export default function App() {
                           {field("dob", t("lbl_dob"), {
                             icon: CalendarBlank,
                             type: "date",
-                            min: getMinDobDate(),
-                            max: getMaxDobDate(),
+                            min: dobRange.min,
+                            max: dobRange.max,
                             hint: copy.dobHint,
                             autoComplete: "bday",
                           })}
