@@ -6,7 +6,7 @@ function test(name, run) { run(); cases++; console.log("PASS", name); }
 
 test("health GET is read-only and contains no registration data", () => {
   const h = backendHarness();
-  assert.deepEqual(JSON.parse(h.context.doGet()), { status: "ok", service: "infinity-registration", version: "2026-10-30.2", ready: true });
+  assert.deepEqual(JSON.parse(h.context.doGet()), { status: "ok", service: "infinity-registration", version: "2026-12-15.1", ready: true });
   assert.equal(h.state.calls, 1); assert.equal(h.properties.size, 1); assert.equal(h.state.writes, 0);
   h.rows[0][1] = "Unexpected header";
   assert.equal(JSON.parse(h.context.doGet()).ready, false);
@@ -161,5 +161,66 @@ test("operator repair releases only old, verified empty reservations and preserv
   const occupied = backendHarness(); occupied.state.fail = "after"; occupied.request(); occupied.state.now += 11 * 60 * 1000;
   occupied.context.releaseUnwrittenAttempts();
   assert.ok(Array.from(occupied.properties.values()).some(value => value.includes('"state":"pending"')));
+});
+const receipts = h => Array.from(h.properties).filter(([key]) => key.startsWith("INFINITY_V2_RECEIPT_")).map(([, value]) => JSON.parse(value));
+test("a retry finds its written row after the sheet was sorted, and only that row", () => {
+  // The receipt could not be marked committed, then staff sorted the tab: the row moved from 3 to 2.
+  const h = backendHarness(); h.state.fail = "commit";
+  assert.equal(h.request().status, "success"); assert.equal(receipts(h)[0].state, "pending");
+  h.rows.splice(1, 0, h.rows.pop());
+  const sorted = h.rows.map(row => row.slice()), writes = h.state.writes; // shallow: the timestamp keeps its sandbox Date type
+  h.state.fail = "";
+  assert.deepEqual(h.request(), { status: "success", duplicate: true });
+  assert.deepEqual(h.rows, sorted); assert.equal(h.state.writes, writes);
+  assert.deepEqual([receipts(h)[0].state, receipts(h)[0].row], ["committed", 2]);
+  // Two rows with the same values and attempt time: no guess, operator review as before.
+  const twice = backendHarness(); twice.state.fail = "commit"; twice.request();
+  const written = twice.rows.pop();
+  twice.rows.splice(1, 0, written); twice.rows.push(structuredClone(written)); // rows 2 and 4; reserved row 3 is another record
+  twice.state.fail = "";
+  assert.equal(twice.request().code, "write_uncertain");
+});
+test("an older identical row is never taken as the written one", () => {
+  // Nothing was written for this attempt; an identical registration from a week ago is in the tab.
+  const h = backendHarness(); h.state.fail = "before";
+  assert.equal(h.request().code, "unavailable"); assert.equal(h.rows.length, 2);
+  const old = backendHarness(); old.state.now -= 7 * 86400000; old.request();
+  h.rows.push(structuredClone(h.rows[1]), structuredClone(old.rows[2])); // reserved row 3 now holds another record
+  h.state.fail = "";
+  assert.equal(h.request().code, "write_uncertain"); assert.equal(h.rows.length, 4);
+});
+test("full receipt storage makes room from the oldest committed receipts; pending receipts and the global counter stay", () => {
+  const h = backendHarness(), now = h.state.now;
+  for (let i = 0; i < 1400; i++) h.properties.set(`INFINITY_V2_RECEIPT_old${String(i).padStart(4, "0")}`, JSON.stringify({ state: "committed", row: 2, sheet: 42, expires: now + 1000 + i }));
+  h.properties.set("INFINITY_V2_RECEIPT_pending", JSON.stringify({ state: "pending", row: 900, sheet: 42, expires: now - 1 }));
+  h.properties.set("INFINITY_V2_RATE_GLOBAL", JSON.stringify({ count: 1, expires: now + 60000 }));
+  h.properties.set("INFINITY_V2_HASH_KEY", "fixture-hash-key-".repeat(4));
+  assert.equal(h.request().status, "success"); assert.equal(h.rows.length, 3);
+  const keys = Array.from(h.properties.keys()).filter(key => key.startsWith("INFINITY_V2_"));
+  assert.ok(keys.length < 1400 && keys.length > 1300, "room was made, but not much more than needed: " + keys.length);
+  assert.ok(h.properties.has("INFINITY_V2_RECEIPT_pending")); assert.ok(h.properties.has("INFINITY_V2_RATE_GLOBAL"));
+  assert.ok(!h.properties.has("INFINITY_V2_RECEIPT_old0000") && h.properties.has("INFINITY_V2_RECEIPT_old1399"), "oldest first");
+  assert.equal(JSON.parse(h.properties.get("INFINITY_V2_RATE_GLOBAL")).count, 2);
+  // Storage full of pending receipts (operator review) or of another app's data: nothing is deleted, the request stops.
+  for (const fill of ["pending", "other"]) {
+    const t = backendHarness(), before = new Map();
+    if (fill === "pending") for (let i = 0; i < 1400; i++) t.properties.set(`INFINITY_V2_RECEIPT_p${i}`, JSON.stringify({ state: "pending", row: 900 + i, sheet: 42, expires: now + 1000 }));
+    else { t.properties.set("OTHER_APP", "x".repeat(350001)); t.properties.set("INFINITY_V2_RECEIPT_c", JSON.stringify({ state: "committed", row: 2, sheet: 42, expires: now + 1000 })); }
+    t.properties.set("INFINITY_V2_HASH_KEY", "fixture-hash-key-".repeat(4));
+    for (const [key, value] of t.properties) before.set(key, value);
+    assert.equal(t.request().code, "capacity"); assert.equal(t.rows.length, 2);
+    assert.deepEqual(new Map(t.properties), before);
+  }
+});
+test("setup diagnostic reports a missing tab and unreadable receipts instead of stopping", () => {
+  const h = backendHarness(); h.state.fail = "before"; h.request();
+  h.properties.set("INFINITY_V2_RECEIPT_broken", "not json");
+  h.state.sheet = false;
+  h.context.checkRegistrationSetup();
+  const report = JSON.parse(h.logs.at(-1));
+  assert.equal(report.sheetExists, false); assert.deepEqual(report.pendingRows, [{ row: 3, blank: null }]);
+  assert.deepEqual(report.receipts, { pending: 1, committed: 0, retryable: 0, unreadable: 1 });
+  assert.equal(report.storage.maxKeys, 1400);
+  assert.ok(!h.logs.join("").includes("Contract Test"), "no personal data in the log");
 });
 console.log(`PASS ${cases} backend security scenarios; zero live requests`);

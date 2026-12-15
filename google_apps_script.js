@@ -1,10 +1,10 @@
 /**
- * Infinity TKD registration API, security revision 2026-10-30.
+ * Infinity TKD registration API, security revision 2026-10-30, reliability revision 2026-12-15.
  * Replace Code.gs in the EXISTING bound project and update its web deployment.
  * No migration, deletion, backfill, or rewrite of existing registrations occurs.
  * See BACKEND_DEPLOYMENT.md. Never test doPost against production.
  */
-var REGISTRATION_VERSION = "2026-10-30.2";
+var REGISTRATION_VERSION = "2026-12-15.1";
 // Original field order: 34 request fields, 35 sheet columns including timestamp.
 var REGISTRATION_FIELDS = [
   ["englishName", "English Name", 160, true],
@@ -44,6 +44,13 @@ var REGISTRATION_FIELDS = [
 ];
 var REGISTRATION_PREFIX = "INFINITY_V2_";
 var REGISTRATION_RECEIPT_TTL = 7 * 24 * 60 * 60 * 1000;
+// Script Properties budget (the service allows 500 KB). Past the limit, the oldest committed receipts and
+// per-contact counters make room (see registrationPrune_); pending receipts and the global counter are never dropped.
+var REGISTRATION_MAX_KEYS = 1400;
+var REGISTRATION_MAX_BYTES = 350000;
+var REGISTRATION_PRUNE_ROOM = { keys: 50, bytes: 10000, perRequest: 100 };
+// A written row found away from its reserved row number (after a sort) must carry a timestamp this close to the reservation.
+var REGISTRATION_MOVED_ROW_WINDOW = 10 * 60 * 1000;
 
 function registrationFailure_(code) {
   var error = new Error("Registration request could not be completed.");
@@ -90,17 +97,18 @@ function doGet() {
 function checkRegistrationSetup() {
   var properties = PropertiesService.getScriptProperties();
   var sheet = registrationSpreadsheet_(properties).getSheetByName("Registrations");
-  var receipts = { pending: 0, committed: 0 };
+  var receipts = { pending: 0, committed: 0, retryable: 0, unreadable: 0 };
   var pendingRows = [];
   var all = properties.getProperties();
   Object.keys(all).forEach(function (key) {
     if (key.indexOf(REGISTRATION_PREFIX + "RECEIPT_") !== 0) return;
-    var receipt = JSON.parse(all[key]);
+    var receipt;
+    try { receipt = JSON.parse(all[key]); } catch { receipts.unreadable++; return; }
     if (Object.prototype.hasOwnProperty.call(receipts, receipt.state)) receipts[receipt.state]++;
     if (receipt.state === "pending" && pendingRows.indexOf(receipt.row) < 0) pendingRows.push(receipt.row);
   });
   var layout = null;
-  if (sheet && sheet.getMaxColumns() >= REGISTRATION_FIELDS.length + 1) {
+  if (sheet && sheet.getMaxColumns() >= REGISTRATION_FIELDS.length + 1 && sheet.getLastRow() < sheet.getMaxRows()) {
     var next = sheet.getRange(sheet.getLastRow() + 1, 1, 1, REGISTRATION_FIELDS.length + 1);
     layout = { blank: next.isBlank(), formats: next.getNumberFormats()[0],
       validation: next.getDataValidations()[0].map(function (rule) { return rule ? { type: String(rule.getCriteriaType()), allowsInvalid: rule.getAllowInvalid() } : null; }),
@@ -110,7 +118,13 @@ function checkRegistrationSetup() {
   console.info(JSON.stringify({ version: REGISTRATION_VERSION, sheetExists: !!sheet,
     columns: sheet ? sheet.getMaxColumns() : null, lastRow: sheet ? sheet.getLastRow() : null,
     hasHashKey: !!properties.getProperty(REGISTRATION_PREFIX + "HASH_KEY"), receipts: receipts,
-    pendingRows: pendingRows.map(function (row) { return { row: row, blank: sheet.getRange(row, 1, 1, REGISTRATION_FIELDS.length + 1).isBlank() }; }), layout: layout }));
+    storage: { keys: Object.keys(all).filter(function (key) { return key.indexOf(REGISTRATION_PREFIX) === 0; }).length, maxKeys: REGISTRATION_MAX_KEYS,
+      bytes: JSON.stringify(all).length, maxBytes: REGISTRATION_MAX_BYTES },
+    // A missing tab or a reserved row beyond the grid is reported (blank: null) instead of stopping the diagnostic.
+    pendingRows: pendingRows.map(function (row) {
+      var readable = sheet && row >= 1 && row <= sheet.getMaxRows() && sheet.getMaxColumns() >= REGISTRATION_FIELDS.length + 1;
+      return { row: row, blank: readable ? sheet.getRange(row, 1, 1, REGISTRATION_FIELDS.length + 1).isBlank() : null };
+    }), layout: layout }));
 }
 
 function registrationAge_(value, today) {
@@ -215,6 +229,7 @@ function registrationDigest_(value, secret) {
 
 function registrationPrune_(properties, now) {
   var all = properties.getProperties();
+  var spare = [];
   Object.keys(all).forEach(function (key) {
     if (!/^INFINITY_V2_(RECEIPT|RATE)_/.test(key)) return;
     var item;
@@ -223,10 +238,34 @@ function registrationPrune_(properties, now) {
     if (item.expires <= now && item.state !== "pending") {
       properties.deleteProperty(key);
       delete all[key];
+      return;
     }
+    // What may go when storage is full: committed receipts (they only answer an exact retry with "duplicate"),
+    // then per-phone/e-mail counters. Never pending/retryable receipts or the global counter.
+    var receipt = key.indexOf(REGISTRATION_PREFIX + "RECEIPT_") === 0;
+    if (receipt ? item.state === "committed" : key !== REGISTRATION_PREFIX + "RATE_GLOBAL")
+      spare.push({ key: key, rank: receipt ? 0 : 1, expires: Number(item.expires) || 0 });
   });
-  if (Object.keys(all).filter(function (key) { return key.indexOf(REGISTRATION_PREFIX) === 0; }).length >= 1400 ||
-      JSON.stringify(all).length > 350000) throw registrationFailure_("capacity");
+  var keys = Object.keys(all).filter(function (key) { return key.indexOf(REGISTRATION_PREFIX) === 0; }).length;
+  var bytes = JSON.stringify(all).length;
+  var full = function (roomKeys, roomBytes) { return keys + roomKeys >= REGISTRATION_MAX_KEYS || bytes + roomBytes > REGISTRATION_MAX_BYTES; };
+  if (full(0, 0)) {
+    // A flood of registrations must not stop every family for a week: make room, oldest first, a bounded amount per
+    // request. When even all of them would not be enough (something else fills the store), nothing is deleted.
+    var spareBytes = 0;
+    spare.forEach(function (item) { item.bytes = JSON.stringify(item.key).length + JSON.stringify(all[item.key]).length + 2; spareBytes += item.bytes; });
+    if (keys - spare.length >= REGISTRATION_MAX_KEYS || bytes - spareBytes > REGISTRATION_MAX_BYTES) throw registrationFailure_("capacity");
+    spare.sort(function (a, b) { return a.rank - b.rank || a.expires - b.expires; });
+    for (var dropped = 0; dropped < spare.length && dropped < REGISTRATION_PRUNE_ROOM.perRequest &&
+        full(REGISTRATION_PRUNE_ROOM.keys, REGISTRATION_PRUNE_ROOM.bytes); dropped++) {
+      bytes -= spare[dropped].bytes;
+      keys--;
+      properties.deleteProperty(spare[dropped].key);
+      delete all[spare[dropped].key];
+    }
+    bytes = JSON.stringify(all).length;
+  }
+  if (full(0, 0)) throw registrationFailure_("capacity");
 }
 
 function registrationThrottle_(properties, data, secret, now) {
@@ -249,8 +288,10 @@ function registrationThrottle_(properties, data, secret, now) {
 }
 
 function registrationMatches_(range, values, timeZone) {
-  var formulas = range.getFormulas()[0];
-  var row = range.getValues()[0];
+  return registrationRowMatches_(range.getValues()[0], range.getFormulas()[0], values, timeZone);
+}
+
+function registrationRowMatches_(row, formulas, values, timeZone) {
   return values.every(function (value, index) {
     var key = REGISTRATION_FIELDS[index][0];
     if (!formulas[index] && key === "dob" && Object.prototype.toString.call(row[index]) === "[object Date]")
@@ -258,6 +299,27 @@ function registrationMatches_(range, values, timeZone) {
     if (!formulas[index] && (key === "height" || key === "weight")) return Number(row[index]) === Number(value);
     return !formulas[index] && (String(row[index]) === value || String(row[index]) === registrationCell_(value));
   });
+}
+
+// Where a pending reservation's registration was written: its reserved row or, when someone sorted or moved
+// rows since, the single row holding the same 34 values with a timestamp from that attempt. 0 = not found or not unique.
+function registrationFindWritten_(sheet, receipt, values, timeZone) {
+  var lastRow = sheet.getLastRow();
+  if (receipt.row >= 2 && receipt.row <= lastRow &&
+      registrationMatches_(sheet.getRange(receipt.row, 2, 1, values.length), values, timeZone)) return receipt.row;
+  if (lastRow < 2) return 0;
+  var reserved = Number(receipt.expires) - REGISTRATION_RECEIPT_TTL;
+  var range = sheet.getRange(2, 1, lastRow - 1, values.length + 1);
+  var rows = range.getValues(), formulas = range.getFormulas(), found = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var stamp = rows[i][0];
+    if (formulas[i][0] || Object.prototype.toString.call(stamp) !== "[object Date]" ||
+        !(Math.abs(stamp.getTime() - reserved) <= REGISTRATION_MOVED_ROW_WINDOW)) continue;
+    if (!registrationRowMatches_(rows[i].slice(1), formulas[i].slice(1), values, timeZone)) continue;
+    if (found) return 0;
+    found = i + 2;
+  }
+  return found;
 }
 
 // Operator-only repair of bookkeeping, never registration rows. Preserve the
@@ -323,8 +385,9 @@ function doPost(event) {
     if (previous && !retryable) {
       uncertain = true;
       if (receipt.state === "committed") return registrationJson_({ status: "success", duplicate: true });
-      if (!registrationMatches_(sheet.getRange(receipt.row, 2, 1, values.length), values, timeZone))
-        throw registrationFailure_("write_uncertain");
+      var writtenRow = registrationFindWritten_(sheet, receipt, values, timeZone);
+      if (!writtenRow) throw registrationFailure_("write_uncertain");
+      receipt.row = writtenRow;
       receipt.state = "committed";
       receipt.expires = now + REGISTRATION_RECEIPT_TTL;
       properties.setProperty(receiptKey, JSON.stringify(receipt));
