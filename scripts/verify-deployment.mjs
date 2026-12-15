@@ -1,6 +1,10 @@
 // Read-only release gate. GET requests only; never submits a registration.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { securityHeaders } from "../build/security.mjs";
+
+// The deployed API must run this repository's backend revision.
+const BACKEND_VERSION = readFileSync(new URL("../google_apps_script.js", import.meta.url), "utf8").match(/^var REGISTRATION_VERSION = "([^"]+)";$/m)[1];
 
 function https(value) {
   const url = new URL(value);
@@ -44,7 +48,7 @@ if (!siteArg || !apiArg) {
     assert.ok(appCode.includes(api.href), "Built app points to a different API endpoint");
     const health = await get(api);
     assert.match(health.headers.get("content-type") || "", /application\/json/);
-    assert.deepEqual(await health.json(), { status: "ok", service: "infinity-registration", version: "2026-10-30.2", ready: true });
+    assert.deepEqual(await health.json(), { status: "ok", service: "infinity-registration", version: BACKEND_VERSION, ready: true });
     console.log(`PASS HTTPS, all security headers, ${count} assets, worker caching, configured API and backend revision; no live writes`);
   } catch (error) {
     console.error(`DEPLOYMENT NOT VERIFIED: ${error.message}`);

@@ -39,18 +39,19 @@ export function backendHarness({ blank = false, sourceCode = source } = {}) {
     setProperties: values => { for (const [key, value] of Object.entries(values)) properties.set(key, value); },
   };
   function range(row, col, height, width) {
-    assert.equal(height, 1);
-    assert.ok(row + height - 1 <= state.maxRows && col + width - 1 <= state.maxColumns, "Range exceeds spreadsheet grid limits");
-    const read = () => Array.from({ length: width }, (_, i) => rows[row - 1]?.[col - 1 + i] ?? "");
+    assert.ok(height >= 1 && row + height - 1 <= state.maxRows && col + width - 1 <= state.maxColumns, "Range exceeds spreadsheet grid limits");
+    state.rangeRows = Math.max(state.rangeRows ?? 0, height);
+    const lines = () => Array.from({ length: height }, (_, k) => Array.from({ length: width }, (_v, i) => rows[row - 1 + k]?.[col - 1 + i] ?? ""));
     return {
-      getValues: () => [read()],
-      getFormulas: () => [read().map((_v, i) => formulas.get(`${row}:${col+i}`) || "")],
-      getNumberFormats: () => [read().map(() => "General")],
-      getDataValidations: () => [read().map(() => null)],
-      isBlank: () => read().every(v => v === ""),
+      getValues: () => lines(),
+      getFormulas: () => lines().map((line, k) => line.map((_v, i) => formulas.get(`${row + k}:${col + i}`) || "")),
+      getNumberFormats: () => lines().map(line => line.map(() => "General")),
+      getDataValidations: () => lines().map(line => line.map(() => null)),
+      isBlank: () => lines().every(line => line.every(v => v === "")),
       setNumberFormat(value) { if (state.fail === "format") throw new Error("Private format error"); formats.push({ row, col, width, value }); },
       setValues(values) {
         assert.ok(state.locked, "Every sheet write requires the script lock");
+        assert.equal(height, 1, "Registrations are written one row at a time");
         assert.equal(values.length, 1);
         assert.equal(values[0].length, width);
         if (row > 1 && state.fail === "before") throw new Error("Private failure before write");
@@ -67,8 +68,9 @@ export function backendHarness({ blank = false, sourceCode = source } = {}) {
     };
   }
   const sheet = { getRange: range, getSheetId: () => 42, getLastRow: () => rows.length, setFrozenRows: n => { state.frozen = n; }, getMaxRows: () => state.maxRows, insertRowsAfter: (_row, count) => { state.maxRows += count; }, getMaxColumns: () => state.maxColumns, insertColumnsAfter: (_col, count) => { state.maxColumns += count; }, getProtections: () => [] };
+  const logs = [];
   const context = createContext({
-    console: { info() {} },
+    console: { info(text) { logs.push(text); } },
     Date: Clock,
     Utilities: {
       Charset: { UTF_8: "UTF-8" }, getUuid: randomUUID,
@@ -96,5 +98,5 @@ export function backendHarness({ blank = false, sourceCode = source } = {}) {
   runInContext(sourceCode, context);
   const headers = ["Timestamp", ...context.REGISTRATION_FIELDS.map(field => field[1])];
   if (!blank) rows.push(headers, Array(35).fill("EXISTING RECORD MUST STAY UNCHANGED"));
-  return { context, rows, properties, state, formats, formulas, request(data = validRegistration) { return JSON.parse(context.doPost(event(data))); }, raw: e => JSON.parse(context.doPost(e)) };
+  return { context, rows, properties, state, formats, formulas, logs, request(data = validRegistration) { return JSON.parse(context.doPost(event(data))); }, raw: e => JSON.parse(context.doPost(e)) };
 }
