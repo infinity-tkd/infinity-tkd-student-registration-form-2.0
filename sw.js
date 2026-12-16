@@ -1,8 +1,8 @@
 
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = 'infinity-registration:' + encodeURIComponent(SCOPE.pathname) + ':';
-const CACHE = PREFIX + 'c9d75aafd9bb823e';
-const FILES = ["index.html","theme-init.js","offline.html","offline.css","manifest.webmanifest","Logo/infinity-mark.svg","icons/icon-192.png","icons/icon-512.png","assets/index-CvMTYe7M.js","assets/react-vendor-jtFNdMwp.js","assets/rolldown-runtime-Dl_DZoUm.js","assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2","assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2","assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2","assets/geist-latin-wght-normal-BgDaEnEv.woff2","assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2","assets/index-DlHMtsgA.css","assets/kantumruy-pro-khmer-wght-normal-BlBI3kBv.woff2","assets/kantumruy-pro-latin-wght-normal-C3EWfIgW.woff2","assets/wght-DVw6VJdz.css"].map(path => new URL(path, SCOPE).href);
+const CACHE = PREFIX + 'baf9cadc524451a4';
+const FILES = ["index.html","theme-init.js","offline.html","offline.css","manifest.webmanifest","Logo/infinity-mark.svg","icons/icon-192.png","icons/icon-512.png","assets/index-BV289m62.js","assets/react-vendor-jtFNdMwp.js","assets/rolldown-runtime-Dl_DZoUm.js","assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2","assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2","assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2","assets/geist-latin-wght-normal-BgDaEnEv.woff2","assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2","assets/index-DlHMtsgA.css","assets/kantumruy-pro-khmer-wght-normal-BlBI3kBv.woff2","assets/kantumruy-pro-latin-wght-normal-C3EWfIgW.woff2","assets/wght-DVw6VJdz.css"].map(path => new URL(path, SCOPE).href);
 const ALLOWED = new Set(FILES);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
