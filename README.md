@@ -120,8 +120,9 @@ To hook the form to your Google Sheet:
    ```
 5. For GitHub Pages, set the repository Actions variable `VITE_GAS_WEB_APP_URL` to the same public URL. The local `.env.local` is not committed or copied into GitHub Actions.
 6. Run `npm run build` and publish your build.
+7. Optional, for staff Telegram alerts within seconds: set the Actions variable `VITE_ALERTS_NUDGE_URL` to the alerts project's web app URL (`/exec`). After each confirmed save the form sends it an empty "check now" request; the alerts project reads the Sheet itself. Left empty, nothing is sent and the alerts arrive from their own 5-minute timer.
 
-The endpoint URL is public frontend configuration, not a secret. See [SECURITY_RELIABILITY.md](SECURITY_RELIABILITY.md) for security policies, hosting limits, browser draft recovery, offline behavior, and verification commands.
+The endpoint URLs are public frontend configuration, not secrets. See [SECURITY_RELIABILITY.md](SECURITY_RELIABILITY.md) for security policies, hosting limits, browser draft recovery, offline behavior, and verification commands.
 
 ## Production verification
 

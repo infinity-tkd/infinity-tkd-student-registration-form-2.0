@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ageOnDate, dobLimits, phnomPenhToday } from "../src/utils/dates.js";
 import { englishNameError, filterFieldInput } from "../src/utils/input.js";
-import { failureOutcome, submitRegistration } from "../src/utils/api.js";
+import { alertsNudgeEndpoint, failureOutcome, nudgeRegistrationAlerts, submitRegistration } from "../src/utils/api.js";
 import { timeSlotLabel } from "../src/utils/schedule.js";
 import { i18n } from "../src/data/translations.js";
 import { interfaceCopy } from "../src/data/interface.js";
@@ -205,3 +205,27 @@ assert.equal(toast.message, "Second");
 wait(1000);
 assert.equal(toast.show, false);
 console.log("PASS each new toast message restarts the 4-second auto-hide");
+
+// The staff alerts' "check now" request: only after a confirmed save, no data, never in the family's way.
+const nudgeUrl = "https://script.google.com/macros/s/AKfycbAlertsFixtureNotARealDeployment0/exec";
+assert.equal(alertsNudgeEndpoint(nudgeUrl), nudgeUrl);
+assert.equal(alertsNudgeEndpoint("https://script.google.com/a/macros/infinitytkd.asia/s/AKfycbAlertsFixtureNotARealDeployment0/exec"), "https://script.google.com/a/macros/infinitytkd.asia/s/AKfycbAlertsFixtureNotARealDeployment0/exec");
+for (const bad of ["", "not a url", "http://script.google.com/macros/s/AKfycbAlertsFixtureNotARealDeployment0/exec", "https://example.com/macros/s/AKfycbAlertsFixtureNotARealDeployment0/exec", `${nudgeUrl}?name=Dara`, `${nudgeUrl}#x`, "https://script.google.com/macros/s/AKfycbAlertsFixtureNotARealDeployment0/dev", "https://user:pw@script.google.com/macros/s/AKfycbAlertsFixtureNotARealDeployment0/exec"])
+  assert.equal(alertsNudgeEndpoint(bad), "", bad);
+const nudges = [];
+globalThis.fetch = (url, options) => { nudges.push({ url, options }); return Promise.resolve({ ok: true }); };
+assert.equal(nudgeRegistrationAlerts(nudgeUrl), true);
+assert.deepEqual(nudges, [{ url: nudgeUrl, options: { method: "POST", mode: "no-cors", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" } }], "no body: the request carries no data");
+assert.equal(nudgeRegistrationAlerts(""), false, "not set: nothing is sent");
+assert.equal(nudges.length, 1);
+globalThis.fetch = () => { throw new TypeError("blocked"); };
+assert.equal(nudgeRegistrationAlerts(nudgeUrl), false, "a failure never reaches the family");
+globalThis.fetch = () => Promise.reject(new TypeError("offline"));
+assert.equal(nudgeRegistrationAlerts(nudgeUrl), true);
+await new Promise((resolve) => setTimeout(resolve, 0)); // the rejected request is caught: no unhandled rejection
+const successBranch = app.match(/if \(result\.status === "success"\) \{([\s\S]*?)\} else \{/);
+assert.ok(successBranch, "the success branch exists");
+assert.match(successBranch[1], /^\s*nudgeRegistrationAlerts\(ALERTS_NUDGE_URL\);/, "nudged first, right after a confirmed save");
+assert.equal(app.match(/nudgeRegistrationAlerts\(/g).length, 1, "nowhere else (not on a failed or uncertain attempt)");
+assert.match(readFileSync(".github/workflows/deploy.yml", "utf8"), /VITE_ALERTS_NUDGE_URL: \$\{\{ vars\.VITE_ALERTS_NUDGE_URL \}\}/);
+console.log("PASS the staff alerts are told to check only after a confirmed save, with no data, and never block the family");

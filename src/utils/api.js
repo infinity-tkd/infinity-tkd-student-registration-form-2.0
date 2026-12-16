@@ -18,6 +18,44 @@ export function registrationEndpoint(value) {
   }
 }
 
+// The staff alerts' "check now" address (an Apps Script web app), or "" when it
+// is not set or not such an address.
+export function alertsNudgeEndpoint(value) {
+  try {
+    const url = new URL(value);
+    const path = /^\/(?:a\/macros\/[A-Za-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
+    return url.protocol === "https:" && url.hostname === "script.google.com" &&
+      !url.username && !url.password && !url.search && !url.hash && path.test(url.pathname)
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+// After a saved registration: ask the staff Telegram alerts to check the Sheet
+// now. It carries no data, the family never waits for it, and if it fails the
+// alerts' own timer still sends the message a few minutes later.
+export function nudgeRegistrationAlerts(endpoint) {
+  const url = alertsNudgeEndpoint(endpoint);
+  if (!url || typeof fetch !== "function") return false;
+  try {
+    Promise.resolve(
+      fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        keepalive: true,
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+      }),
+    ).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // What the family sees after a failed attempt: the reliabilityCopy key and
 // whether the retry guard stays on. Once any attempt may have been saved, only
 // a confirmed success clears the guard. A later certain answer such as "busy"

@@ -63,7 +63,7 @@ import {
   filterFieldInput,
   englishNameError,
 } from "./utils/input";
-import { failureOutcome, submitRegistration } from "./utils/api";
+import { failureOutcome, nudgeRegistrationAlerts, submitRegistration } from "./utils/api";
 import { timeSlotLabel } from "./utils/schedule";
 import { useRegistrationDraft } from "./hooks/useRegistrationDraft";
 import { useStepHistory } from "./hooks/useStepHistory";
@@ -87,6 +87,8 @@ const savePreference = (key, value) => {
   }
 };
 const GAS_WEB_APP_URL = import.meta.env.VITE_GAS_WEB_APP_URL || "";
+// Optional: the staff Telegram alerts' web app, told to check right after a saved registration.
+const ALERTS_NUDGE_URL = import.meta.env.VITE_ALERTS_NUDGE_URL || "";
 
 const dayGroups = [
   "Saturday - Sunday",
@@ -988,6 +990,7 @@ export default function App() {
       });
 
       if (result.status === "success") {
+        nudgeRegistrationAlerts(ALERTS_NUDGE_URL);
         setShowModal({
           show: true,
           title: t("modal_success_title"),

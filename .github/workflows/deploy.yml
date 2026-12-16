@@ -28,6 +28,7 @@ jobs:
           npm run check
         env:
           VITE_GAS_WEB_APP_URL: ${{ vars.VITE_GAS_WEB_APP_URL }}
+          VITE_ALERTS_NUDGE_URL: ${{ vars.VITE_ALERTS_NUDGE_URL }}
 
       - name: Deploy 🚀
         # Pinned: this third-party action receives a token that can write to the repository.
