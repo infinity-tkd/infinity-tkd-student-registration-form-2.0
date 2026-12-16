@@ -81,11 +81,24 @@ async function main() {
   const runtimeErrors = [];
   const network = [];
   const posts = [];
+  // The staff alerts' "check now" requests, when the build has VITE_ALERTS_NUDGE_URL (pass the same value here).
+  const nudgeUrl = process.env.VITE_ALERTS_NUDGE_URL || "";
+  const nudges = [];
+  const expectNudges = async (count) => {
+    for (let waited = 0; nudgeUrl && nudges.length < count && waited < 3000; waited += 50)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(nudges.length, nudgeUrl ? count : 0, "one alerts nudge per confirmed save, none otherwise");
+    assert.ok(nudges.every((body) => body === ""), "the nudge carries no data");
+  };
   let responseType = "success";
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   await page.route("**/*", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (req.method() === "POST" && nudgeUrl && req.url() === nudgeUrl) {
+      nudges.push(req.postData() || "");
+      return route.fulfill({ status: 200, body: "ok" });
+    }
     if (req.method() === "POST") {
       posts.push(Object.fromEntries(new URLSearchParams(req.postData())));
       if (responseType === "network") return route.abort("failed");
@@ -322,6 +335,7 @@ async function main() {
   await next();
   await page.locator("dialog").waitFor();
   assert.equal(posts.length, 1);
+  await expectNudges(1);
   assert.equal(
     posts[0].schedule,
     "Tuesday - Wednesday: 6:00 - 8:00 PM (General)",
@@ -392,6 +406,7 @@ async function main() {
   assert.equal(posts.length, postsAfterError + 1);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#signature").inputValue(), "Sok Dara");
+  await expectNudges(1);
   record("Network failure retains the completed form and offers support/retry");
   responseType = "success";
   await next();
@@ -402,6 +417,7 @@ async function main() {
     document.querySelector("dialog .result-symbol.success"),
   );
   assert.equal(posts.length, postsBeforeConfirmedRetry + 1);
+  await expectNudges(2);
   await page.locator("dialog .button-primary").click();
 
   await fresh("zh");
@@ -431,9 +447,11 @@ async function main() {
   assert.equal(await page.locator("dialog .retry-confirmed").count(), 0);
   await page.locator("dialog .button-primary").click();
   assert.equal(await page.locator("#signature").inputValue(), "Sok Dara");
+  await expectNudges(2);
   responseType = "success";
   await next();
   await page.locator("dialog").waitFor();
+  await expectNudges(3);
   await page.locator("dialog .button-primary").click();
   assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
   record(
