@@ -7,6 +7,11 @@ export const interfaceCopy = {
     welcomeAccent: "Infinite possibilities.",
     introduction:
       "Your next chapter starts on the mat. Let’s get to know you and find your place at Infinity Taekwondo.",
+    startPrice: "New students start for {now}",
+    startUsual: "instead of {usual}",
+    startIncludes:
+      "This covers registration, a white uniform and your first month of training.",
+    startDetails: "See all prices",
     steps: [
       "About you",
       "Emergency contact",
@@ -87,7 +92,7 @@ export const interfaceCopy = {
     rights: "All rights reserved.",
     joinGroups: "Meet your community",
     joinText: "Join our Telegram groups for class updates and announcements.",
-    family: "Infinity TKD Family",
+    family: "Infinity Taekwondo Family",
     familyHint: "Our community group",
     branchGroup: "Your branch group",
     support: "We’re here to help",
@@ -110,7 +115,12 @@ export const interfaceCopy = {
     welcome: "ភាពក្លាហានបន្តិច។",
     welcomeAccent: "លទ្ធភាពគ្មានដែនកំណត់។",
     introduction:
-      "ជំហានថ្មីរបស់អ្នកចាប់ផ្តើមលើកម្រាលហ្វឹកហាត់។ សូមឱ្យយើងស្គាល់អ្នក និងជួយអ្នកចូលរួមជាមួយ អ៉ីនហ្វីនីធី តេក្វាន់ដូ។",
+      "ជំហានថ្មីរបស់អ្នកចាប់ផ្តើមលើកម្រាលហ្វឹកហាត់។ សូមឱ្យយើងស្គាល់អ្នក និងជួយអ្នកចូលរួមជាមួយ អុីនហ្វីនីធី តេក្វាន់ដូ។",
+    startPrice: "សិស្សថ្មីចាប់ផ្តើមត្រឹម {now}",
+    startUsual: "ជំនួសឱ្យ {usual}",
+    startIncludes:
+      "រួមមានការចុះឈ្មោះ ឯកសណ្ឋានពណ៌ស និងការហ្វឹកហាត់ខែដំបូង។",
+    startDetails: "មើលតម្លៃទាំងអស់",
     steps: [
       "អំពីអ្នក",
       "ទំនាក់ទំនងបន្ទាន់",
@@ -191,7 +201,7 @@ export const interfaceCopy = {
     joinGroups: "ចូលរួមសហគមន៍របស់អ្នក",
     joinText:
       "ចូលរួមក្រុម Telegram សម្រាប់ព័ត៌មានថ្នាក់រៀន និងសេចក្តីជូនដំណឹង។",
-    family: "គ្រួសារ Infinity TKD",
+    family: "គ្រួសារ អុីនហ្វីនីធី តេក្វាន់ដូ",
     familyHint: "ក្រុមសហគមន៍របស់យើង",
     branchGroup: "ក្រុមសាខារបស់អ្នក",
     support: "យើងនៅទីនេះដើម្បីជួយ",
@@ -214,6 +224,10 @@ export const interfaceCopy = {
     welcomeAccent: "无限可能。",
     introduction:
       "你的新篇章，从训练垫上开始。让我们认识你，一起找到属于你的无限跆拳道之路。",
+    startPrice: "新学员 {now} 开始训练",
+    startUsual: "原价 {usual}",
+    startIncludes: "包含报名费、白色道服和第一个月的训练。",
+    startDetails: "查看全部价格",
     steps: ["关于你", "紧急联系人", "你的训练", "健康状况", "确认与同意"],
     stepDescriptions: [
       "从基本信息开始",
@@ -285,7 +299,7 @@ export const interfaceCopy = {
     rights: "版权所有。",
     joinGroups: "认识你的社区",
     joinText: "加入Telegram群组，获取课程更新及公告。",
-    family: "Infinity TKD大家庭",
+    family: "无限跆拳道大家庭",
     familyHint: "我们的社区群组",
     branchGroup: "你的分校群组",
     support: "我们随时为你提供帮助",

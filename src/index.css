@@ -381,6 +381,27 @@ select {
   color: var(--body);
   margin-top: 20px;
 }
+/* The start price. It stays on phones, where the introduction above it is hidden. */
+.welcome-price {
+  max-width: 455px;
+  margin-top: 18px;
+  padding-left: 14px;
+  border-left: 2px solid var(--brand);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--body);
+}
+.welcome-price strong {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.welcome-price a {
+  display: inline-block;
+  padding-block: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .welcome-art {
   width: 282px;
   height: 210px;

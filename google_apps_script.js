@@ -1,5 +1,5 @@
 /**
- * Infinity TKD registration API, security revision 2026-10-30, reliability revision 2026-12-15.
+ * Infinity Taekwondo registration API, security revision 2026-10-30, reliability revision 2026-12-15.
  * Replace Code.gs in the EXISTING bound project and update its web deployment.
  * No migration, deletion, backfill, or rewrite of existing registrations occurs.
  * See BACKEND_DEPLOYMENT.md. Never test doPost against production.
