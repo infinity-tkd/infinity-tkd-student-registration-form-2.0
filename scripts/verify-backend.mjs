@@ -6,7 +6,7 @@ function test(name, run) { run(); cases++; console.log("PASS", name); }
 
 test("health GET is read-only and contains no registration data", () => {
   const h = backendHarness();
-  assert.deepEqual(JSON.parse(h.context.doGet()), { status: "ok", service: "infinity-registration", version: "2026-12-15.1", ready: true });
+  assert.deepEqual(JSON.parse(h.context.doGet()), { status: "ok", service: "infinity-registration", version: "2026-12-22.1", ready: true });
   assert.equal(h.state.calls, 1); assert.equal(h.properties.size, 1); assert.equal(h.state.writes, 0);
   h.rows[0][1] = "Unexpected header";
   assert.equal(JSON.parse(h.context.doGet()).ready, false);
@@ -28,7 +28,7 @@ test("required fields, lengths, calendar dates, enums, measurements, signatures 
   const mutations = [
     { englishName: "" }, { englishName: "---" }, { englishName: 42 }, { school: "a".repeat(241) },
     { dob: "2000-02-31" }, { dob: "2025-01-01" }, { dob: "1900-01-01" }, { gender: "unknown" },
-    { height: "NaN" }, { height: "231" }, { weight: "19" }, { weight: "2e2" },
+    { height: "NaN" }, { height: "231" }, { weight: "9" }, { weight: "2e2" },
     { email: "bad" }, { phone: "123" }, { emergencyPhone: "123" }, { belt: "invented" },
     { branch: "unknown" }, { schedule: "wrong" }, { relationship: "" }, { howHear: "invented" },
     { liabilityWaiver: "No" }, { privacyPolicy: "true" }, { mediaPrivacy: "No" }, { parentConsent: "bad" },
@@ -49,6 +49,11 @@ test("minor consent, age boundaries, international addresses and canonical sched
   const h = backendHarness();
   assert.equal(h.context.registrationAge_("2020-10-30", "2026-10-30"), 6);
   assert.equal(h.context.registrationAge_("2020-10-31", "2026-10-30"), 5);
+  // The youngest student: 4 today (30 October 2026 here) is accepted, 4 tomorrow is not. Many weigh 12 to 18 kg.
+  const child = { height: "98", weight: "14", parentConsent: "Agreed", relationship: "Mother" };
+  assert.equal(backendHarness().request({ ...validRegistration, ...child, dob: "2022-10-30" }).status, "success");
+  assert.equal(backendHarness().request({ ...validRegistration, ...child, dob: "2022-10-31" }).status, "error");
+  assert.equal(backendHarness().request({ ...validRegistration, ...child, weight: "9", dob: "2022-10-30" }).status, "error");
   assert.equal(h.context.registrationAge_("1926-10-30", "2026-10-30"), 100);
   for (const changes of [{ parentConsent: "No" }, { parentConsent: "N/A" }])
     assert.equal(h.request({ ...validRegistration, dob: "2015-01-15", ...changes }).status, "error");

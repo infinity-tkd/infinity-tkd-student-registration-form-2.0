@@ -6,7 +6,14 @@ On 30 October 2026 the existing Apps Script web-app deployment was updated from 
 
 For later updates, replace the code in the existing bound project, save, and choose **Deploy → Manage deployments → Edit → New version → Deploy** for the same deployment ID. Keep its current execution identity and access settings. Do not use the editor's Run button to test registration. Source edits alone do not update a versioned deployment.
 
-## Revision 2026-12-15.1 (ready, not deployed yet)
+## Revision 2026-12-22.1 (deploy this one first, then merge the form)
+
+Students are accepted from age 4 (was 6) and from 10 kg (was 20 kg; most four-year-olds weigh 12 to 18 kg). It includes everything in revision 2026-12-15.1 below.
+
+**Order matters.** The backend first: paste the file, deploy a new version (steps below), open the web-app URL and check that it says `2026-12-22.1`. Only then merge the pull request that changes the form. The other way round, a parent of a four-year-old fills in the whole form and is refused at the end.
+
+## Revision 2026-12-15.1
+
 
 This revision changes only the Apps Script file. The request and response contract, the 35 columns and the frontend stay the same.
 

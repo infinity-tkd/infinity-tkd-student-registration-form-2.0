@@ -3,7 +3,7 @@
 // checks of App.jsx: no browser, network or live registration.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ageOnDate, dobLimits, phnomPenhToday } from "../src/utils/dates.js";
+import { ageOnDate, dobLimits, MAX_AGE, MIN_AGE, phnomPenhToday } from "../src/utils/dates.js";
 import { englishNameError, filterFieldInput } from "../src/utils/input.js";
 import { alertsNudgeEndpoint, failureOutcome, nudgeRegistrationAlerts, submitRegistration } from "../src/utils/api.js";
 import { timeSlotLabel } from "../src/utils/schedule.js";
@@ -27,33 +27,46 @@ assert.equal(phnomPenhToday(phnomPenhPastMidnight), "2026-10-16");
 assert.equal(phnomPenhToday(new Date("2026-10-15T16:59:59Z")), "2026-10-15");
 assert.equal(ageOnDate("2020-10-16", phnomPenhPastMidnight), 6);
 assert.equal(ageOnDate("2009-10-16", phnomPenhPastMidnight), 17); // no parent consent needed
-assert.deepEqual(dobLimits(phnomPenhPastMidnight), { min: "1925-10-17", max: "2020-10-16" });
+assert.deepEqual(dobLimits(phnomPenhPastMidnight), { min: "1925-10-17", max: "2022-10-16" });
 process.env.TZ = "Pacific/Kiritimati";
 const phnomPenhEvening = new Date("2026-10-15T11:00:00Z");
 assert.equal(phnomPenhEvening.getDate(), 16, "test time zone must apply");
 assert.equal(ageOnDate("2020-10-16", phnomPenhEvening), 5);
 assert.equal(ageOnDate("2009-10-16", phnomPenhEvening), 16); // parent consent still needed
-assert.deepEqual(dobLimits(phnomPenhEvening), { min: "1925-10-16", max: "2020-10-15" });
+assert.deepEqual(dobLimits(phnomPenhEvening), { min: "1925-10-16", max: "2022-10-15" });
 process.env.TZ = "Asia/Phnom_Penh";
 assert.match(app, /const dobRange = dobLimits\(\);/);
 assert.match(app, /min: dobRange\.min,\s*max: dobRange\.max,/);
-assert.doesNotMatch(app, /getFullYear\(\) - (?:6|101)/);
+assert.doesNotMatch(app, /getFullYear\(\) - (?:4|6|101)/);
 console.log("PASS age, parent-consent age and date-picker range use the Phnom Penh day in any device time zone");
 
 // Date-picker limits on every day of ten years (three leap days) match the backend's age rule.
-assert.deepEqual(dobLimits("2028-02-29"), { min: "1927-03-01", max: "2022-02-28" });
-assert.deepEqual(dobLimits("2025-02-28"), { min: "1924-02-29", max: "2019-02-28" });
+assert.deepEqual(dobLimits("2028-02-29"), { min: "1927-03-01", max: "2024-02-29" });
+assert.deepEqual(dobLimits("2025-02-28"), { min: "1924-02-29", max: "2021-02-28" });
 const birthDates = ["2000-02-29", "2004-02-28", "2004-03-01", "1999-12-31", "2018-01-01", "1926-06-15", "2001-02-29", "bad"];
 for (let time = Date.UTC(2023, 0, 1, 12); time <= Date.UTC(2032, 11, 31, 12); time += 86400000) {
   const today = new Date(time).toISOString().slice(0, 10);
   const { min, max } = dobLimits(today);
-  assert.equal(backendAge(max, today), 6, `max on ${today}`);
-  assert.equal(backendAge(shiftDay(max, 1), today), 5, `after max on ${today}`);
+  assert.equal(backendAge(max, today), 4, `max on ${today}`);
+  assert.equal(backendAge(shiftDay(max, 1), today), 3, `after max on ${today}`);
   assert.equal(backendAge(min, today), 100, `min on ${today}`);
   assert.equal(backendAge(shiftDay(min, -1), today), 101, `before min on ${today}`);
   for (const dob of birthDates) assert.equal(ageOnDate(dob, today), backendAge(dob, today), `${dob} on ${today}`);
 }
-console.log("PASS date-picker limits clamp 29 February and equal the backend's age 6-100 boundaries every day");
+console.log("PASS date-picker limits clamp 29 February and equal the backend's age 4-100 boundaries every day");
+
+// The form and the backend refuse the same ages and weights, and say the same numbers in every language.
+const backend = readFileSync("google_apps_script.js", "utf8");
+assert.match(backend, new RegExp(`age < ${MIN_AGE} \\|\\| age > ${MAX_AGE}`));
+assert.match(backend, /\["weight", 10, 200\]/);
+assert.match(app, /num >= 10 &&\s*num <= 200/);
+const digits = (text) => text.replace(/[០-៩]/g, (digit) => String("០១២៣៤៥៦៧៨៩".indexOf(digit)));
+for (const language of ["en", "km", "zh"]) {
+  assert.match(digits(i18n[language].err_dob_range), new RegExp(`\\b${MIN_AGE}-${MAX_AGE}\\b`), language);
+  assert.match(digits(i18n[language].err_weight_range), /10\D+200/, language);
+  assert.match(digits(interfaceCopy[language].dobHint), new RegExp(`(?<!\\d)${MIN_AGE}\\D+${MAX_AGE}(?!\\d)`), language);
+}
+console.log("PASS the form, its messages and the backend accept the same ages and weights");
 
 // The emergency contact may be written in any script, as the backend allows.
 for (const name of ["Nguyễn Thị Hồng", "Nguye\u0302\u0303n", "Hélène", "김민수", "陈 明", "សុខ ដារ៉ា", "O'Brien-Smith Jr.", "O’Brien"]) {
