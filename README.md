@@ -34,7 +34,7 @@ A high-fidelity, premium, and interactive student registration web application b
 
 ### 5. Multi-Language Feedback & Communities
 * **English, Khmer, and Chinese**: The entire form (labels, placeholders, 20-clause waiver policies, and validation warnings) changes instantly based on language selection.
-* **Telegram Group Invites**: The success modal prompts students to join the general **Infinity TKD Family Group** and their branch-specific group (Olympic or KoukKhleang) dynamically.
+* **Telegram Group Invites**: The success modal prompts students to join the general **Infinity Taekwondo Family Group** and their branch-specific group (Olympic or KoukKhleang) dynamically.
 * **Support Contact Fallback**: If submission fails, the failure modal displays telephone, support email, and Telegram admin contacts.
 
 ---

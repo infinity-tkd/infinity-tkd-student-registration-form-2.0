@@ -67,6 +67,7 @@ import { failureOutcome, nudgeRegistrationAlerts, submitRegistration } from "./u
 import { timeSlotLabel } from "./utils/schedule";
 import { useRegistrationDraft } from "./hooks/useRegistrationDraft";
 import { useStepHistory } from "./hooks/useStepHistory";
+import { startPrice } from "./data/prices";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
 import { ageOnDate as getAge, dobLimits, formatDate } from "./utils/dates";
@@ -1353,6 +1354,20 @@ export default function App() {
               <span>{copy.welcomeAccent}</span>
             </h1>
             <p className="welcome-description">{copy.introduction}</p>
+            {startPrice.open && (
+              <div className="welcome-price">
+                <p>
+                  <strong>{copy.startPrice.replace("{now}", startPrice.now)}</strong>{" "}
+                  <span>{copy.startUsual.replace("{usual}", startPrice.usual)}</span>
+                </p>
+                <p>
+                  {copy.startIncludes}{" "}
+                  <a href={startPrice.details} target="_blank" rel="noopener noreferrer">
+                    {copy.startDetails}
+                  </a>
+                </p>
+              </div>
+            )}
           </div>
           <div className="welcome-art" aria-hidden="true">
             <span className="art-ring ring-one" />
