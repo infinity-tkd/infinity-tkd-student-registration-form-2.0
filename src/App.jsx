@@ -70,7 +70,7 @@ import { useStepHistory } from "./hooks/useStepHistory";
 import { startPrice } from "./data/prices";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
-import { ageOnDate as getAge, dobLimits, formatDate } from "./utils/dates";
+import { ageOnDate as getAge, dobLimits, formatDate, MAX_AGE, MIN_AGE } from "./utils/dates";
 
 const readPreference = (key, values, fallback) => {
   try {
@@ -447,7 +447,7 @@ export default function App() {
       const val = formData.dob;
       if (val) {
         const ageNum = getAge(val);
-        if (!Number.isFinite(ageNum) || ageNum < 6 || ageNum > 100) {
+        if (!Number.isFinite(ageNum) || ageNum < MIN_AGE || ageNum > MAX_AGE) {
           setToast({
             show: true,
             message: t("err_dob_range"),
@@ -546,7 +546,7 @@ export default function App() {
       return (
         /^\d+(?:\.\d+)?$/.test(val) &&
         Number.isFinite(num) &&
-        num >= 20 &&
+        num >= 10 &&
         num <= 200
       );
     }
@@ -555,7 +555,7 @@ export default function App() {
     if (name === "dob") {
       if (!val) return false;
       const ageNum = getAge(val);
-      return ageNum >= 6 && ageNum <= 100;
+      return ageNum >= MIN_AGE && ageNum <= MAX_AGE;
     }
 
     // Name Checks

@@ -4,7 +4,7 @@
  * No migration, deletion, backfill, or rewrite of existing registrations occurs.
  * See BACKEND_DEPLOYMENT.md. Never test doPost against production.
  */
-var REGISTRATION_VERSION = "2026-12-15.1";
+var REGISTRATION_VERSION = "2026-12-22.1";
 // Original field order: 34 request fields, 35 sheet columns including timestamp.
 var REGISTRATION_FIELDS = [
   ["englishName", "English Name", 160, true],
@@ -169,7 +169,7 @@ function registrationValidate_(event) {
       !/^[0-9]{8,15}$/.test(data.phone) || !/^[0-9]{8,15}$/.test(data.emergencyPhone) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
     throw registrationFailure_("invalid_fields");
-  [["height", 80, 230], ["weight", 20, 200]].forEach(function (range) {
+  [["height", 80, 230], ["weight", 10, 200]].forEach(function (range) {
     var value = data[range[0]];
     if (!/^\d+(?:\.\d+)?$/.test(value) || Number(value) < range[1] || Number(value) > range[2])
       throw registrationFailure_("invalid_fields");
@@ -178,7 +178,7 @@ function registrationValidate_(event) {
   if (data.country === "Cambodia" && (!data.city || !data.district || !data.commune))
     throw registrationFailure_("invalid_fields");
   var age = registrationAge_(data.dob, today);
-  if (!Number.isFinite(age) || age < 6 || age > 100) throw registrationFailure_("invalid_fields");
+  if (!Number.isFinite(age) || age < 4 || age > 100) throw registrationFailure_("invalid_fields");
   if (["White", "Yellow", "Green", "Blue", "Red", "Black"].indexOf(data.belt) < 0 ||
       ["Facebook", "TikTok", "Google", "Friend/Family", "Banner/Flyer", "Other"].indexOf(data.howHear) < 0)
     throw registrationFailure_("invalid_fields");
