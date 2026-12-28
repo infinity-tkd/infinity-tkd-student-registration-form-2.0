@@ -23,6 +23,9 @@ export default defineConfig(({ command, mode, isPreview }) => {
     plugins: [react(), securityPlugin(options), offlinePlugin()],
     base: "./",
     build: {
+      // Small fonts stay files: the security policy (font-src 'self') refuses a
+      // font that is packed into the styles. Everything else keeps Vite's rule.
+      assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
       rolldownOptions: {
         output: {
           codeSplitting: {

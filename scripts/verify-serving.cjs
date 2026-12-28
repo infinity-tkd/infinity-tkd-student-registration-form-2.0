@@ -80,6 +80,13 @@ async function main() {
   assert.equal(headers["x-frame-options"], "DENY");
   assert.ok(headers["content-security-policy"].includes("frame-ancestors 'none'"));
   assert.ok(!headers["content-security-policy"].includes("unsafe-inline"));
+  // The page may only load fonts that are files of its own (font-src 'self'), so none may be packed into the styles.
+  const styles = fs.readdirSync("dist/assets").filter((name) => name.endsWith(".css"));
+  assert.ok(styles.length > 0);
+  for (const name of styles)
+    assert.ok(!/url\(["']?data:/.test(fs.readFileSync(path.join("dist/assets", name), "utf8").replace(/url\(["']?data:image\//g, "")), name + " has a font packed inside");
+  const refused = browserMessages.filter((message) => message.includes("Content Security Policy"));
+  assert.deepEqual(refused.map((message) => message.slice(-160)), []);
   await page.locator('[data-action="continue-draft"]').click();
   await page.locator("#signature").waitFor();
   await page.locator('.form-navigation button[type="submit"]').click();
@@ -100,6 +107,7 @@ async function main() {
     "Actual Vite preview serves production security headers and starts without runtime exceptions",
     "URL-encoded registration follows a simulated Google cross-origin redirect from POST to GET under production CSP/CORS",
     "All 34 registration keys stay compatible; confirmed success clears the saved draft",
+    "Every font is a file of its own; the page's security policy refuses nothing",
   ];
   for (const result of results) console.log("PASS", result);
   const artifactDir = process.env.FRONTEND_ARTIFACT_DIR || ".frontend-check";
