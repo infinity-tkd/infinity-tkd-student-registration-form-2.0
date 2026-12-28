@@ -292,3 +292,11 @@ assert.match(successBranch[1], /^\s*nudgeRegistrationAlerts\(ALERTS_NUDGE_URL\);
 assert.equal(app.match(/nudgeRegistrationAlerts\(/g).length, 1, "nowhere else (not on a failed or uncertain attempt)");
 assert.match(readFileSync(".github/workflows/deploy.yml", "utf8"), /VITE_ALERTS_NUDGE_URL: \$\{\{ vars\.VITE_ALERTS_NUDGE_URL \}\}/);
 console.log("PASS the staff alerts are told to check only after a confirmed save, with no data, and never block the family");
+
+// The publishing steps: every action is fixed to one exact version, and only the last step gets the token that can write.
+const publishing = readFileSync(".github/workflows/deploy.yml", "utf8").replace(/\r\n/g, "\n");
+const actions = [...publishing.matchAll(/^\s*uses:\s*(\S+)/gm)].map((match) => match[1]);
+assert.ok(actions.length >= 3, "the publishing steps are found");
+for (const action of actions) assert.match(action, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, `${action} is fixed to one exact version`);
+assert.match(publishing, /uses: actions\/checkout@\S+[^\n]*\n\s+with:\n(?:\s+#[^\n]*\n)*\s+persist-credentials: false/, "the build tools do not get the token");
+console.log("PASS every publishing step is fixed to one exact version, and the build tools get no token");
