@@ -22,7 +22,7 @@ A high-fidelity, premium, and interactive student registration web application b
 * **Review before submission**: Review and edit registration details before accepting policies and signing.
 
 ### 3. Strict Validation & Rules
-* **Minimum Age Policy (4+)**: Enforces that students must be at least 4 years old (ages 4 to 100). The HTML date picker restricts dates dynamically to prevent invalid entries.
+* **Minimum age and weight**: The school teaches from age 4. The online form saves students from age 6 and 20 kg, because the deployed Apps Script does (`src/utils/limits.js`). Parents of a younger or lighter child read this on the first step, with a link to book a free class. The date picker covers ages 4 to 100.
 * **Emergency contacts and minor consent**: All ages have 18 translated relationship choices and custom entries. Students under 17 still need parent/guardian consent in the final step; the emergency contact may be another trusted adult.
 * **Typed signature confirmation**: Requires a name matching Step 1, ignoring case and repeated spaces. This is a form confirmation, not identity verification or a cryptographic signature.
 * **Bounded input and safe rendering**: Limits field sizes, validates calendar dates and measurements, filters phone/name characters, and refuses formula-like entries. React renders entries as text; medical comparisons such as `< 5 mg` remain intact.

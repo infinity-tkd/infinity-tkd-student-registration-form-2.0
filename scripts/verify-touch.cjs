@@ -360,6 +360,84 @@ async function resilience(browser, engine) {
   pass(`${engine}: repeated presses, language switching, full country coverage and framing protection`);
 }
 
+// Children the school teaches but the online form cannot save yet (src/utils/limits.js).
+async function smallChildren(browser, engine) {
+  const { i18n } = await import("../src/data/translations.js");
+  const { ONLINE_MIN_AGE, ONLINE_MIN_WEIGHT } = await import("../src/utils/limits.js");
+  const { MIN_AGE, phnomPenhToday } = await import("../src/utils/dates.js");
+  if (ONLINE_MIN_AGE === MIN_AGE) return pass(`${engine}: the form takes every age the school teaches`);
+  const born = (age) => `${Number(phnomPenhToday().slice(0, 4)) - age}-01-01`; // that age all year
+  const views = [["en", { width: 320, height: 568 }, true], ["km", { width: 390, height: 664 }, true], ["zh", { width: 1440, height: 900 }, false]];
+  for (const [lang, viewport, touch] of views) {
+    const { context, page } = await open(browser, viewport, touch);
+    await page.locator("#langSwitcher").selectOption(lang);
+    const home = `https://www.infinitytkd.asia${lang === "km" ? "/km" : ""}/free-class`;
+    const message = async (id, text, href) => {
+      const error = page.locator(`#${id}-error`);
+      await error.waitFor();
+      assert.ok((await error.innerText()).startsWith(i18n[lang][text]), `${lang} ${id}`);
+      const link = error.locator("a");
+      assert.equal(await link.count(), href ? 1 : 0);
+      if (!href) return;
+      assert.equal(await link.getAttribute("href"), href);
+      assert.equal(await link.getAttribute("target"), "_blank", "what the family typed stays in this tab");
+      assert.equal((await link.innerText()).trim(), i18n[lang].btn_free_class);
+      assert.ok((await link.boundingBox()).height >= (touch ? 44 : 24), "the link is easy to tap");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    };
+    // Told as soon as the birthday is in, long before the last step.
+    await page.locator("#dob").fill(born(ONLINE_MIN_AGE - 1));
+    await page.locator("#dob").blur();
+    await message("dob", "err_dob_online", `${home}?age=4-6`);
+    assert.equal(await page.locator(".toast").count(), 0, "one message, not two");
+    await page.locator("#weight").fill(String(ONLINE_MIN_WEIGHT - 1));
+    await page.locator("#weight").blur();
+    await message("weight", "err_weight_online", `${home}?age=4-6`);
+    await page.locator('.form-navigation button[type="submit"]').click();
+    await page.locator(".validation-summary").waitFor();
+    assert.ok((await page.locator(".step-counter").textContent()).startsWith("01"));
+    // A child below the school's own limits is not sent to a free class.
+    await page.locator("#dob").fill(born(MIN_AGE - 1));
+    await message("dob", "err_dob_range");
+    await page.locator("#weight").fill("9");
+    await message("weight", "err_weight_range");
+    // The smallest child the form saves.
+    await page.locator("#dob").fill(born(ONLINE_MIN_AGE));
+    await page.locator("#weight").fill(String(ONLINE_MIN_WEIGHT));
+    assert.equal(await page.locator("#dob-error, #weight-error").count(), 0);
+    assert.deepEqual([page.posts, page.failures], [[], []]);
+    await context.close();
+  }
+
+  // Someone who typed everything before this change is told on the last step, and nothing is sent.
+  const typedBefore = draftAt(5);
+  Object.assign(typedBefore.data, {
+    dob: born(ONLINE_MIN_AGE - 1),
+    relationship: "Father",
+    branch: "Olympic",
+    belt: "White",
+    medicalConditions: "None",
+    medications: "None",
+    pastInjuries: "None",
+    otherSports: "None",
+    howHear: "Google",
+    signature: "Sok Dara",
+    liabilityWaiver: true,
+    privacyPolicy: true,
+    mediaPrivacy: true,
+    parentConsent: true,
+  });
+  const { context, page } = await open(browser, devices["phone 390"], true, typedBefore);
+  await page.locator('[data-action="continue-draft"]').tap();
+  await page.locator('.form-navigation button[type="submit"]').tap();
+  await page.locator("#dob-error a").waitFor();
+  assert.ok((await page.locator(".step-counter").textContent()).startsWith("01"));
+  assert.equal(await page.locator("#englishName").inputValue(), "Sok Dara");
+  assert.deepEqual([page.posts, page.failures], [[], []]);
+  await context.close();
+  pass(`${engine}: families of smaller children read what to do on the first step, in three languages, and nothing is sent`);
+}
+
 async function main() {
   const engines = [
     ["Chromium", chromium, process.env.CHROMIUM_PATH, { channel: "chrome" }],
@@ -381,6 +459,7 @@ async function main() {
         await registerByTouch(browser, name, engine);
       await workflow(browser, engine);
       await resilience(browser, engine);
+      await smallChildren(browser, engine);
     } finally {
       await browser.close();
     }

@@ -5,6 +5,7 @@ export default function FormField({
   label,
   hint,
   error,
+  errorLink,
   required,
   optional,
   icon: Icon,
@@ -42,7 +43,20 @@ export default function FormField({
       {error && (
         <p id={`${id}-error`} className="field-error" role="alert">
           <WarningCircle size={15} aria-hidden="true" />
-          {error}
+          <span>
+            {error}
+            {/* A new tab: what the family has typed stays in this one. */}
+            {errorLink && (
+              <a
+                className="field-error-link"
+                href={errorLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {errorLink.text}
+              </a>
+            )}
+          </span>
         </p>
       )}
     </div>

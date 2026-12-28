@@ -858,7 +858,17 @@ textarea.form-input {
   margin-top: 7px;
 }
 .field-error svg {
+  flex: none;
   margin-top: 2px;
+}
+.field-error-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 28px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .select-caret {
   position: absolute;
@@ -1325,6 +1335,10 @@ summary::-webkit-details-marker {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+}
+/* Chinese may break between any two letters: keep a short button label on one line. */
+[data-language="zh"] .form-navigation .button {
+  word-break: keep-all;
 }
 .footer-note {
   display: flex;
@@ -2434,8 +2448,12 @@ summary::-webkit-details-marker {
   }
   .text-button,
   .help-card a,
+  .field-error-link,
   .draft-controls .text-button {
     min-height: 44px;
+  }
+  .field-error-link {
+    font-size: 0.875rem;
   }
   .review-row .text-button,
   .draft-controls .text-button {
