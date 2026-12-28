@@ -6,11 +6,13 @@ On 30 October 2026 the existing Apps Script web-app deployment was updated from 
 
 For later updates, replace the code in the existing bound project, save, and choose **Deploy → Manage deployments → Edit → New version → Deploy** for the same deployment ID. Keep its current execution identity and access settings. Do not use the editor's Run button to test registration. Source edits alone do not update a versioned deployment.
 
-## Revision 2026-12-22.1 (deploy this one first, then merge the form)
+## Revision 2026-12-22.1 (live since 28 December 2026)
 
 Students are accepted from age 4 (was 6) and from 10 kg (was 20 kg; most four-year-olds weigh 12 to 18 kg). It includes everything in revision 2026-12-15.1 below.
 
-**State on 28 December 2026:** the web-app address still answers `2026-10-30.2`, although the form that accepts age 4 is live since 22 December. Until this revision is deployed, the form itself stops at age 6 and 20 kg (`src/utils/limits.js`) and sends families of smaller children to a free class. **After** the address shows `2026-12-22.1`, set `ONLINE_MIN_AGE` to 4 and `ONLINE_MIN_WEIGHT` to 10 there, and change the birthday hint in `src/data/interface.js`.
+**Deployed on 28 December 2026** as **Version 9** of the form's own deployment (its address did not change), with the exact file of this repository. The address answers `2026-12-22.1` and `ready: true`. To roll back, choose Version 4 (`2026-10-30.2`) on the same deployment, and first set `ONLINE_MIN_AGE` to 6 and `ONLINE_MIN_WEIGHT` to 20 in `src/utils/limits.js` with the birthday hint in `src/data/interface.js`.
+
+**Two deployments are active in that project.** The form uses "Registration form API 2026-12-22.1", the one whose address ends in `BetmZdUUr/exec`. "connect with admin portal" is another address that the form does not use: updating that one, or choosing "New deployment", changes nothing for families.
 
 **Order matters.** The backend first: paste the file, deploy a new version (steps below), open the web-app URL and check that it says `2026-12-22.1`. Only then merge the pull request that changes the form. The other way round, a parent of a four-year-old fills in the whole form and is refused at the end.
 

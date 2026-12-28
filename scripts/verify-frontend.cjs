@@ -551,6 +551,10 @@ async function main() {
               requestAnimationFrame(() => requestAnimationFrame(resolve)),
             ),
         );
+        // A jump from 1440 to 320 pixels takes a moment on a busy computer. A page that stays too wide still fails below.
+        await page
+          .waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, { timeout: 1500 })
+          .catch(() => {});
         const overflow = await page.evaluate(() =>
           [...document.querySelectorAll("body *")]
             .filter(
