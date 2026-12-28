@@ -4,6 +4,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ageOnDate, dobLimits, MAX_AGE, MIN_AGE, phnomPenhToday } from "../src/utils/dates.js";
+import {
+  freeClassLink,
+  MAX_WEIGHT,
+  MIN_WEIGHT,
+  ONLINE_MIN_AGE,
+  ONLINE_MIN_WEIGHT,
+  tooLightOnline,
+  tooYoungOnline,
+} from "../src/utils/limits.js";
 import { englishNameError, filterFieldInput } from "../src/utils/input.js";
 import { alertsNudgeEndpoint, failureOutcome, nudgeRegistrationAlerts, submitRegistration } from "../src/utils/api.js";
 import { timeSlotLabel } from "../src/utils/schedule.js";
@@ -55,18 +64,59 @@ for (let time = Date.UTC(2023, 0, 1, 12); time <= Date.UTC(2032, 11, 31, 12); ti
 }
 console.log("PASS date-picker limits clamp 29 February and equal the backend's age 4-100 boundaries every day");
 
-// The form and the backend refuse the same ages and weights, and say the same numbers in every language.
-const backend = readFileSync("google_apps_script.js", "utf8");
-assert.match(backend, new RegExp(`age < ${MIN_AGE} \\|\\| age > ${MAX_AGE}`));
-assert.match(backend, /\["weight", 10, 200\]/);
-assert.match(app, /num >= 10 &&\s*num <= 200/);
+// The script in this project takes every age and weight the school teaches.
+const backend = readFileSync("google_apps_script.js", "utf8").replace(/\r\n/g, "\n");
+const newAgeRule = `age < ${MIN_AGE} || age > ${MAX_AGE}`;
+const newWeightRule = `["weight", ${MIN_WEIGHT}, ${MAX_WEIGHT}]`;
+assert.ok(backend.includes(newAgeRule));
+assert.ok(backend.includes(newWeightRule));
+
+// The DEPLOYED script may be older (utils/limits.js). Whatever the form lets through, a script with those older
+// limits must save: nobody fills in all five steps and is refused at the end.
+const deployed = backend
+  .replace(newAgeRule, `age < ${ONLINE_MIN_AGE} || age > ${MAX_AGE}`)
+  .replace(newWeightRule, `["weight", ${ONLINE_MIN_WEIGHT}, ${MAX_WEIGHT}]`);
+const deployedAnswer = ({ age, ...changes }) =>
+  backendHarness({ sourceCode: deployed }).request({
+    ...validRegistration,
+    ...(age < 17 ? { parentConsent: "Agreed", relationship: "Mother" } : {}),
+    ...changes,
+    dob: `${2026 - age}-10-30`, // the harness's day is 30 October 2026
+  }).status;
+assert.ok(ONLINE_MIN_AGE >= MIN_AGE && ONLINE_MIN_WEIGHT >= MIN_WEIGHT);
+assert.equal(deployedAnswer({ age: ONLINE_MIN_AGE, height: "110", weight: String(ONLINE_MIN_WEIGHT) }), "success");
+if (ONLINE_MIN_AGE > MIN_AGE) assert.equal(deployedAnswer({ age: ONLINE_MIN_AGE - 1, weight: "25" }), "error");
+if (ONLINE_MIN_WEIGHT > MIN_WEIGHT) assert.equal(deployedAnswer({ age: 8, weight: String(ONLINE_MIN_WEIGHT - 1) }), "error");
+assert.match(app, /return ageNum >= ONLINE_MIN_AGE && ageNum <= MAX_AGE;/);
+assert.match(app, /num >= ONLINE_MIN_WEIGHT &&\s*num <= MAX_WEIGHT/);
+assert.match(app, /min: ONLINE_MIN_WEIGHT,\s*max: MAX_WEIGHT,/);
+
+// Children the school teaches but the form cannot save yet get the message with the link, and nobody else does.
+for (let age = 0; age <= 101; age++)
+  assert.equal(tooYoungOnline(age), age >= MIN_AGE && age < ONLINE_MIN_AGE, `age ${age}`);
+assert.equal(tooYoungOnline(NaN), false);
+for (const weight of [0, 9, 9.9, 10, 14.5, 19.9, 20, 65, NaN])
+  assert.equal(tooLightOnline(weight), weight >= MIN_WEIGHT && weight < ONLINE_MIN_WEIGHT, `${weight} kg`);
+assert.equal(freeClassLink("en", 5), "https://www.infinitytkd.asia/free-class?age=4-6");
+assert.equal(freeClassLink("km", 6), "https://www.infinitytkd.asia/km/free-class?age=4-6");
+assert.equal(freeClassLink("zh", 7), "https://www.infinitytkd.asia/free-class?age=7-11");
+assert.equal(freeClassLink("en", NaN), "https://www.infinitytkd.asia/free-class");
 const digits = (text) => text.replace(/[០-៩]/g, (digit) => String("០១២៣៤៥៦៧៨៩".indexOf(digit)));
 for (const language of ["en", "km", "zh"]) {
   assert.match(digits(i18n[language].err_dob_range), new RegExp(`\\b${MIN_AGE}-${MAX_AGE}\\b`), language);
   assert.match(digits(i18n[language].err_weight_range), /10\D+200/, language);
-  assert.match(digits(interfaceCopy[language].dobHint), new RegExp(`(?<!\\d)${MIN_AGE}\\D+${MAX_AGE}(?!\\d)`), language);
+  const hint = digits(interfaceCopy[language].dobHint);
+  if (ONLINE_MIN_AGE > MIN_AGE) {
+    assert.match(hint, new RegExp(`(?<!\\d)${ONLINE_MIN_AGE}(?!\\d)`), language);
+    // "A child of 4 or 5": the ages between the school's and the form's.
+    for (const text of [hint, digits(i18n[language].err_dob_online)])
+      assert.match(text, new RegExp(`(?<!\\d)${MIN_AGE}\\D+${ONLINE_MIN_AGE - 1}(?!\\d)`), language);
+  } else assert.match(hint, new RegExp(`(?<!\\d)${MIN_AGE}\\D+${MAX_AGE}(?!\\d)`), language);
+  if (ONLINE_MIN_WEIGHT > MIN_WEIGHT)
+    assert.match(digits(i18n[language].err_weight_online), new RegExp(`(?<!\\d)${ONLINE_MIN_WEIGHT}(?!\\d)`), language);
+  assert.ok(i18n[language].btn_free_class, language);
 }
-console.log("PASS the form, its messages and the backend accept the same ages and weights");
+console.log("PASS the form never accepts an age or weight that the deployed script refuses, and says what to do instead");
 
 // The emergency contact may be written in any script, as the backend allows.
 for (const name of ["Nguyễn Thị Hồng", "Nguye\u0302\u0303n", "Hélène", "김민수", "陈 明", "សុខ ដារ៉ា", "O'Brien-Smith Jr.", "O’Brien"]) {

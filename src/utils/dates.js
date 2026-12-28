@@ -60,12 +60,13 @@ function yearsBefore(day, years) {
 const nextDay = (day) =>
   new Date(Date.parse(day + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
 
-// The ages the form accepts. google_apps_script.js checks the same two numbers:
-// deploy it first, or a younger student fills in the whole form and is refused.
+// The ages the school teaches.
 export const MIN_AGE = 4;
 export const MAX_AGE = 100;
 
-// Date-picker range for students of those ages on `today`.
+// Date-picker range for students of those ages on `today`. It includes the
+// children who cannot register online yet (utils/limits.js), so that their
+// parents can enter the date and read what to do instead.
 export function dobLimits(today = new Date()) {
   const day = calendarDay(today);
   return { min: nextDay(yearsBefore(day, MAX_AGE + 1)), max: yearsBefore(day, MIN_AGE) };

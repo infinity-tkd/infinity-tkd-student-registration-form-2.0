@@ -70,7 +70,15 @@ import { useStepHistory } from "./hooks/useStepHistory";
 import { startPrice } from "./data/prices";
 import { reliabilityCopy } from "./data/reliability";
 import { hasDraftData } from "./utils/drafts";
-import { ageOnDate as getAge, dobLimits, formatDate, MAX_AGE, MIN_AGE } from "./utils/dates";
+import { ageOnDate as getAge, dobLimits, formatDate, MAX_AGE } from "./utils/dates";
+import {
+  freeClassLink,
+  MAX_WEIGHT,
+  ONLINE_MIN_AGE,
+  ONLINE_MIN_WEIGHT,
+  tooLightOnline,
+  tooYoungOnline,
+} from "./utils/limits";
 
 const readPreference = (key, values, fallback) => {
   try {
@@ -447,7 +455,11 @@ export default function App() {
       const val = formData.dob;
       if (val) {
         const ageNum = getAge(val);
-        if (!Number.isFinite(ageNum) || ageNum < MIN_AGE || ageNum > MAX_AGE) {
+        // A child of 4 or 5 is told what to do under the field, with a link.
+        if (
+          !tooYoungOnline(ageNum) &&
+          !(ageNum >= ONLINE_MIN_AGE && ageNum <= MAX_AGE)
+        ) {
           setToast({
             show: true,
             message: t("err_dob_range"),
@@ -546,8 +558,8 @@ export default function App() {
       return (
         /^\d+(?:\.\d+)?$/.test(val) &&
         Number.isFinite(num) &&
-        num >= 10 &&
-        num <= 200
+        num >= ONLINE_MIN_WEIGHT &&
+        num <= MAX_WEIGHT
       );
     }
 
@@ -555,7 +567,7 @@ export default function App() {
     if (name === "dob") {
       if (!val) return false;
       const ageNum = getAge(val);
-      return ageNum >= MIN_AGE && ageNum <= MAX_AGE;
+      return ageNum >= ONLINE_MIN_AGE && ageNum <= MAX_AGE;
     }
 
     // Name Checks
@@ -686,9 +698,11 @@ export default function App() {
       if (!validateField("height")) return t("err_height_range");
     }
     if (name === "weight" && val) {
+      if (tooLightOnline(Number(val))) return t("err_weight_online");
       if (!validateField("weight")) return t("err_weight_range");
     }
     if (name === "dob" && val) {
+      if (tooYoungOnline(getAge(val))) return t("err_dob_online");
       if (!validateField("dob")) return t("err_dob_range");
     }
     if (name === "englishName" && val) {
@@ -721,6 +735,16 @@ export default function App() {
 
     if (!validateField(name)) return t("err_required");
     return null;
+  };
+
+  // The way to a free class, beside the two messages that ask for one.
+  const getFieldErrorLink = (name) => {
+    const startsWithFreeClass =
+      (name === "dob" && tooYoungOnline(age)) ||
+      (name === "weight" && tooLightOnline(Number(formData.weight)));
+    return startsWithFreeClass && getFieldError(name)
+      ? { href: freeClassLink(lang, age), text: t("btn_free_class") }
+      : undefined;
   };
 
   // Label translation helpers for searchable selectors
@@ -1046,53 +1070,59 @@ export default function App() {
       className = "",
       ...props
     } = {},
-  ) => (
-    <FormField
-      key={id}
-      id={id}
-      label={clean(label)}
-      hint={hint}
-      error={getFieldError(id)}
-      required={required}
-      optional={copy.optional}
-      icon={icon}
-      className={className}
-    >
-      {type === "textarea" ? (
-        <textarea
-          id={id}
-          name={id}
-          className="form-input"
-          value={formData[id]}
-          onChange={handleChange}
-          onBlur={(event) => handleBlurField(id, event)}
-          placeholder={placeholder}
-          required={required}
-          aria-invalid={!!getFieldError(id)}
-          aria-describedby={describedBy(id, hint)}
-          rows={3}
-          maxLength={fieldLimits[id] || 240}
-          {...props}
-        />
-      ) : (
-        <input
-          id={id}
-          name={id}
-          type={type}
-          className="form-input"
-          value={formData[id]}
-          onChange={handleChange}
-          onBlur={(event) => handleBlurField(id, event)}
-          placeholder={placeholder}
-          required={required}
-          maxLength={fieldLimits[id] || 240}
-          aria-invalid={!!getFieldError(id)}
-          aria-describedby={describedBy(id, hint)}
-          {...props}
-        />
-      )}
-    </FormField>
-  );
+  ) => {
+    const errorLink = getFieldErrorLink(id);
+    // The message with the link says what the hint says: show one of them.
+    if (errorLink) hint = undefined;
+    return (
+      <FormField
+        key={id}
+        id={id}
+        label={clean(label)}
+        hint={hint}
+        error={getFieldError(id)}
+        errorLink={errorLink}
+        required={required}
+        optional={copy.optional}
+        icon={icon}
+        className={className}
+      >
+        {type === "textarea" ? (
+          <textarea
+            id={id}
+            name={id}
+            className="form-input"
+            value={formData[id]}
+            onChange={handleChange}
+            onBlur={(event) => handleBlurField(id, event)}
+            placeholder={placeholder}
+            required={required}
+            aria-invalid={!!getFieldError(id)}
+            aria-describedby={describedBy(id, hint)}
+            rows={3}
+            maxLength={fieldLimits[id] || 240}
+            {...props}
+          />
+        ) : (
+          <input
+            id={id}
+            name={id}
+            type={type}
+            className="form-input"
+            value={formData[id]}
+            onChange={handleChange}
+            onBlur={(event) => handleBlurField(id, event)}
+            placeholder={placeholder}
+            required={required}
+            maxLength={fieldLimits[id] || 240}
+            aria-invalid={!!getFieldError(id)}
+            aria-describedby={describedBy(id, hint)}
+            {...props}
+          />
+        )}
+      </FormField>
+    );
+  };
   const select = (
     id,
     label,
@@ -1678,8 +1708,8 @@ export default function App() {
                           {field("weight", t("lbl_weight"), {
                             icon: Barbell,
                             type: "number",
-                            min: 20,
-                            max: 200,
+                            min: ONLINE_MIN_WEIGHT,
+                            max: MAX_WEIGHT,
                             step: "any",
                             inputMode: "decimal",
                           })}

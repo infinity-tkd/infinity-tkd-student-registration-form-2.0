@@ -10,6 +10,8 @@ For later updates, replace the code in the existing bound project, save, and cho
 
 Students are accepted from age 4 (was 6) and from 10 kg (was 20 kg; most four-year-olds weigh 12 to 18 kg). It includes everything in revision 2026-12-15.1 below.
 
+**State on 28 December 2026:** the web-app address still answers `2026-10-30.2`, although the form that accepts age 4 is live since 22 December. Until this revision is deployed, the form itself stops at age 6 and 20 kg (`src/utils/limits.js`) and sends families of smaller children to a free class. **After** the address shows `2026-12-22.1`, set `ONLINE_MIN_AGE` to 4 and `ONLINE_MIN_WEIGHT` to 10 there, and change the birthday hint in `src/data/interface.js`.
+
 **Order matters.** The backend first: paste the file, deploy a new version (steps below), open the web-app URL and check that it says `2026-12-22.1`. Only then merge the pull request that changes the form. The other way round, a parent of a four-year-old fills in the whole form and is refused at the end.
 
 ## Revision 2026-12-15.1
