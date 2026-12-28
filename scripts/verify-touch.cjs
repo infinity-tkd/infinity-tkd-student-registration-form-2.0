@@ -365,8 +365,28 @@ async function smallChildren(browser, engine) {
   const { i18n } = await import("../src/data/translations.js");
   const { ONLINE_MIN_AGE, ONLINE_MIN_WEIGHT } = await import("../src/utils/limits.js");
   const { MIN_AGE, phnomPenhToday } = await import("../src/utils/dates.js");
-  if (ONLINE_MIN_AGE === MIN_AGE) return pass(`${engine}: the form takes every age the school teaches`);
   const born = (age) => `${Number(phnomPenhToday().slice(0, 4)) - age}-01-01`; // that age all year
+  if (ONLINE_MIN_AGE === MIN_AGE) {
+    for (const lang of ["en", "km", "zh"]) {
+      const { context, page } = await open(browser, devices["phone 390"], true);
+      await page.locator("#langSwitcher").selectOption(lang);
+      const fill = async (age, weight) => {
+        await page.locator("#dob").fill(born(age));
+        await page.locator("#weight").fill(String(weight));
+        await page.locator("#weight").blur();
+      };
+      await fill(MIN_AGE, ONLINE_MIN_WEIGHT);
+      await page.locator("#dob").blur();
+      assert.equal(await page.locator("#dob-error, #weight-error, .toast").count(), 0, `${lang}: the smallest child is accepted`);
+      await fill(MIN_AGE - 1, ONLINE_MIN_WEIGHT - 1);
+      assert.ok((await page.locator("#dob-error").innerText()).startsWith(i18n[lang].err_dob_range), lang);
+      assert.ok((await page.locator("#weight-error").innerText()).startsWith(i18n[lang].err_weight_range), lang);
+      assert.equal(await page.locator("#dob-error a, #weight-error a").count(), 0);
+      assert.deepEqual([page.posts, page.failures], [[], []]);
+      await context.close();
+    }
+    return pass(`${engine}: the form takes every age the school teaches, from ${MIN_AGE} years and ${ONLINE_MIN_WEIGHT} kg, in three languages`);
+  }
   const views = [["en", { width: 320, height: 568 }, true], ["km", { width: 390, height: 664 }, true], ["zh", { width: 1440, height: 900 }, false]];
   for (const [lang, viewport, touch] of views) {
     const { context, page } = await open(browser, viewport, touch);

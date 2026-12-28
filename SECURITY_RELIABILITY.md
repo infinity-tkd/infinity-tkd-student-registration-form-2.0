@@ -12,7 +12,7 @@ The security header configuration is implemented and tested in the build output.
 
 | Risk | Implemented control |
 | --- | --- |
-| Bypassed browser validation | Server-enforced known fields, scalar types, length/body limits, content type, duplicate parameter rejection, required fields, phone/email syntax, calendar dates, ages 6–100, measurement bounds, enums, exact branch schedules, guardian rules, consent and matching typed signature. |
+| Bypassed browser validation | Server-enforced known fields, scalar types, length/body limits, content type, duplicate parameter rejection, required fields, phone/email syntax, calendar dates, ages 4–100 (6–100 before revision 2026-12-22.1), measurement bounds, enums, exact branch schedules, guardian rules, consent and matching typed signature. |
 | Formula injection / coercion | Dangerous prefixes and leading-zero numeric text are escaped. Dates and measurements use native types. Existing column/table formats are preserved; no bulk number-format mutation is required. Phone zeroes and medical comparisons are retained. |
 | Duplicate / concurrent writes | Script-wide lock plus durable HMAC-keyed receipts. Identical normalized submissions are acknowledged once within seven days. A pending receipt is persisted before the sheet write. |
 | Interrupted write | An identical retry inspects the reserved row without rewriting it. A verified matching non-formula row is acknowledged. A blank or mismatched pending row stops for operator review; it is never blindly appended, overwritten or expired. |
