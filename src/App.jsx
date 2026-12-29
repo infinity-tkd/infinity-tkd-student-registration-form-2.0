@@ -1485,7 +1485,7 @@ export default function App() {
                 <h3>{copy.help}</h3>
                 <p>{copy.helpText}</p>
                 <a
-                  href="https://t.me/infinity_tkd_official"
+                  href="https://t.me/infinity_taekwondo"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -2316,12 +2316,12 @@ export default function App() {
               <p>{copy.supportText}</p>
               <a
                 className="support-link"
-                href="https://t.me/infinity_tkd_official"
+                href="https://t.me/infinity_taekwondo"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <TelegramLogo size={19} />
-                @infinity_tkd_official
+                @infinity_taekwondo
                 <ArrowUpRight size={15} />
               </a>
               <a

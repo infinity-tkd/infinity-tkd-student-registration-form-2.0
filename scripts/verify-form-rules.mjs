@@ -300,3 +300,11 @@ assert.ok(actions.length >= 3, "the publishing steps are found");
 for (const action of actions) assert.match(action, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, `${action} is fixed to one exact version`);
 assert.match(publishing, /uses: actions\/checkout@\S+[^\n]*\n\s+with:\n(?:\s+#[^\n]*\n)*\s+persist-credentials: false/, "the build tools do not get the token");
 console.log("PASS every publishing step is fixed to one exact version, and the build tools get no token");
+
+// "Talk to our team" must open an account that can answer. The channel (@infinity_tkd_official) only publishes: nobody
+// can write there, so it belongs in the list of social pages and nowhere else.
+const telegram = [...app.matchAll(/https:\/\/t\.me\/(infinity_\w+)/g)].map((match) => match[1]);
+assert.equal(telegram.filter((name) => name === "infinity_tkd_official").length, 1, "the channel is linked once, among the social pages");
+assert.equal(telegram.filter((name) => name === "infinity_taekwondo").length, 2, "both contact links open the account that answers");
+assert.doesNotMatch(app, /@infinity_tkd_official/, "the channel is not shown as a contact");
+console.log("PASS the contact links open the Telegram account that answers, not the channel");
